@@ -2,6 +2,7 @@
 members = [
   ".",
   "crates/diarize",
+  "crates/tinyasr",
   "crates/transcription-engine",
 ]
 resolver = "2"

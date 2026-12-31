@@ -64,9 +64,31 @@
         "accuracy": 5,
         "speed": 5,
         "bestFor": [
-          "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el",
-          "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es",
-          "sv", "ru", "uk"
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "ru",
+          "uk"
         ],
         "image": "grey-parrot.png",
         "languageSupport": {
@@ -116,67 +138,263 @@
           "config.json"
         ]
       },
-      "ui": {"size": "700MB", "ramMb": 2048, "accuracy": 5, "speed": 4.5, "image": "macaw.png", "languageSupport": {"kind": "restricted", "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"]}}
+      "ui": {
+        "size": "700MB",
+        "ramMb": 2048,
+        "accuracy": 5,
+        "speed": 4.5,
+        "image": "macaw.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "bg",
+            "hr",
+            "cs",
+            "da",
+            "nl",
+            "en",
+            "et",
+            "fi",
+            "fr",
+            "de",
+            "el",
+            "hu",
+            "it",
+            "lv",
+            "lt",
+            "mt",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "es",
+            "sv",
+            "ru",
+            "uk"
+          ]
+        }
+      }
     },
     {
       "id": "tiny",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "tiny" },
-      "ui": {"size": "80MB", "ramMb": 1024, "accuracy": 1, "speed": 5, "image": "hummingbird.png", "languageSupport": {"kind": "multilingual"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "tiny"
+      },
+      "ui": {
+        "size": "80MB",
+        "ramMb": 1024,
+        "accuracy": 1,
+        "speed": 5,
+        "image": "hummingbird.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "tiny.en",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "tiny.en" },
-      "ui": {"size": "80MB", "ramMb": 1024, "accuracy": 1, "speed": 5, "image": "hummingbird.png", "languageSupport": {"kind": "single_language", "language": "en"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "tiny.en"
+      },
+      "ui": {
+        "size": "80MB",
+        "ramMb": 1024,
+        "accuracy": 1,
+        "speed": 5,
+        "image": "hummingbird.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "en"
+        }
+      }
     },
     {
       "id": "base",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "base" },
-      "ui": {"size": "150MB", "ramMb": 1024, "accuracy": 1, "speed": 4, "image": "otter.png", "languageSupport": {"kind": "multilingual"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "base"
+      },
+      "ui": {
+        "size": "150MB",
+        "ramMb": 1024,
+        "accuracy": 1,
+        "speed": 4,
+        "image": "otter.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "base.en",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "base.en" },
-      "ui": {"size": "150MB", "ramMb": 1024, "accuracy": 1, "speed": 4, "image": "otter.png", "languageSupport": {"kind": "single_language", "language": "en"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "base.en"
+      },
+      "ui": {
+        "size": "150MB",
+        "ramMb": 1024,
+        "accuracy": 1,
+        "speed": 4,
+        "image": "otter.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "en"
+        }
+      }
     },
     {
       "id": "small",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "small" },
-      "ui": {"size": "480MB", "ramMb": 2048, "accuracy": 3, "speed": 4, "image": "fox.png", "languageSupport": {"kind": "multilingual"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "small"
+      },
+      "ui": {
+        "size": "480MB",
+        "ramMb": 2048,
+        "accuracy": 3,
+        "speed": 4,
+        "image": "fox.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "small.en",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "small.en" },
-      "ui": {"size": "480MB", "ramMb": 2048, "accuracy": 3.5, "speed": 4, "image": "fox.png", "languageSupport": {"kind": "single_language", "language": "en"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "small.en"
+      },
+      "ui": {
+        "size": "480MB",
+        "ramMb": 2048,
+        "accuracy": 3.5,
+        "speed": 4,
+        "image": "fox.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "en"
+        }
+      }
     },
     {
       "id": "medium",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "medium" },
-      "ui": {"size": "1.5GB", "ramMb": 5120, "accuracy": 4, "speed": 2, "image": "bear.png", "languageSupport": {"kind": "multilingual"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "medium"
+      },
+      "ui": {
+        "size": "1.5GB",
+        "ramMb": 5120,
+        "accuracy": 4,
+        "speed": 2,
+        "image": "bear.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "medium.en",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "medium.en" },
-      "ui": {"size": "1.5GB", "ramMb": 5120, "accuracy": 5, "speed": 2, "image": "bear.png", "languageSupport": {"kind": "single_language", "language": "en"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "medium.en"
+      },
+      "ui": {
+        "size": "1.5GB",
+        "ramMb": 5120,
+        "accuracy": 5,
+        "speed": 2,
+        "image": "bear.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "en"
+        }
+      }
     },
     {
       "id": "large-v3-turbo",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "large-v3-turbo" },
-      "ui": {"size": "1.6GB", "ramMb": 6144, "accuracy": 4.5, "speed": 3, "bestFor": ["es", "it", "pt", "en", "pl", "ja", "de", "ru", "nl", "fr", "uk", "tr"], "image": "phoenix.png", "languageSupport": {"kind": "multilingual"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "large-v3-turbo"
+      },
+      "ui": {
+        "size": "1.6GB",
+        "ramMb": 6144,
+        "accuracy": 4.5,
+        "speed": 3,
+        "bestFor": [
+          "es",
+          "it",
+          "pt",
+          "en",
+          "pl",
+          "ja",
+          "de",
+          "ru",
+          "nl",
+          "fr",
+          "uk",
+          "tr"
+        ],
+        "image": "phoenix.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "large-v3",
       "engine": "whisper",
-      "source": { "type": "whisper-ggml", "model": "large-v3" },
-      "ui": {"size": "3.1GB", "ramMb": 10240, "accuracy": 5, "speed": 1, "bestFor": ["es", "it", "ko", "pt", "en", "pl", "ca", "ja", "de", "ru", "nl", "fr", "id", "uk", "tr", "ms", "sv", "zh", "fi", "no"], "image": "elephant.png", "languageSupport": {"kind": "multilingual"}}
+      "source": {
+        "type": "whisper-ggml",
+        "model": "large-v3"
+      },
+      "ui": {
+        "size": "3.1GB",
+        "ramMb": 10240,
+        "accuracy": 5,
+        "speed": 1,
+        "bestFor": [
+          "es",
+          "it",
+          "ko",
+          "pt",
+          "en",
+          "pl",
+          "ca",
+          "ja",
+          "de",
+          "ru",
+          "nl",
+          "fr",
+          "id",
+          "uk",
+          "tr",
+          "ms",
+          "sv",
+          "zh",
+          "fi",
+          "no"
+        ],
+        "image": "elephant.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "moonshine-tiny",
@@ -186,12 +404,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny/quantized/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny/quantized/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny/quantized/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny/quantized/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "60MB", "ramMb": 1024, "accuracy": 1, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "en"}}
+      "ui": {
+        "size": "60MB",
+        "ramMb": 1024,
+        "accuracy": 1,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "en"
+        }
+      }
     },
     {
       "id": "moonshine-tiny-ar",
@@ -201,12 +438,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny-ar/float/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny-ar/float/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny-ar/float/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny-ar/float/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "120MB", "ramMb": 1024, "accuracy": 3, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "ar"}}
+      "ui": {
+        "size": "120MB",
+        "ramMb": 1024,
+        "accuracy": 3,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "ar"
+        }
+      }
     },
     {
       "id": "moonshine-tiny-zh",
@@ -216,12 +472,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny-zh/float/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny-zh/float/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny-zh/float/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny-zh/float/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "120MB", "ramMb": 1024, "accuracy": 3, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "zh"}}
+      "ui": {
+        "size": "120MB",
+        "ramMb": 1024,
+        "accuracy": 3,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "zh"
+        }
+      }
     },
     {
       "id": "moonshine-tiny-ja",
@@ -231,12 +506,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny-ja/float/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny-ja/float/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny-ja/float/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny-ja/float/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "120MB", "ramMb": 1024, "accuracy": 3, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "ja"}}
+      "ui": {
+        "size": "120MB",
+        "ramMb": 1024,
+        "accuracy": 3,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "ja"
+        }
+      }
     },
     {
       "id": "moonshine-tiny-ko",
@@ -246,12 +540,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny-ko/float/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny-ko/float/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny-ko/float/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny-ko/float/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "120MB", "ramMb": 1024, "accuracy": 3, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "ko"}}
+      "ui": {
+        "size": "120MB",
+        "ramMb": 1024,
+        "accuracy": 3,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "ko"
+        }
+      }
     },
     {
       "id": "moonshine-tiny-uk",
@@ -261,12 +574,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny-uk/float/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny-uk/float/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny-uk/float/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny-uk/float/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "120MB", "ramMb": 1024, "accuracy": 2, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "uk"}}
+      "ui": {
+        "size": "120MB",
+        "ramMb": 1024,
+        "accuracy": 2,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "uk"
+        }
+      }
     },
     {
       "id": "moonshine-tiny-vi",
@@ -276,12 +608,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/tiny-vi/float/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/tiny-vi/float/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/tiny-vi/float/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/tiny-vi/float/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "120MB", "ramMb": 1024, "accuracy": 3, "speed": 5, "image": "bat.png", "languageSupport": {"kind": "single_language", "language": "vi"}}
+      "ui": {
+        "size": "120MB",
+        "ramMb": 1024,
+        "accuracy": 3,
+        "speed": 5,
+        "image": "bat.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "vi"
+        }
+      }
     },
     {
       "id": "moonshine-base",
@@ -291,12 +642,31 @@
         "type": "hf",
         "repo": "UsefulSensors/moonshine",
         "files": [
-          { "path": "onnx/merged/base/quantized/encoder_model.onnx", "dest": "encoder_model.onnx" },
-          { "path": "onnx/merged/base/quantized/decoder_model_merged.onnx", "dest": "decoder_model_merged.onnx" },
-          { "path": "onnx/merged/base/float/tokenizer.json", "dest": "tokenizer.json" }
+          {
+            "path": "onnx/merged/base/quantized/encoder_model.onnx",
+            "dest": "encoder_model.onnx"
+          },
+          {
+            "path": "onnx/merged/base/quantized/decoder_model_merged.onnx",
+            "dest": "decoder_model_merged.onnx"
+          },
+          {
+            "path": "onnx/merged/base/float/tokenizer.json",
+            "dest": "tokenizer.json"
+          }
         ]
       },
-      "ui": {"size": "200MB", "ramMb": 1024, "accuracy": 2, "speed": 5, "image": "hedgehog.png", "languageSupport": {"kind": "single_language", "language": "en"}}
+      "ui": {
+        "size": "200MB",
+        "ramMb": 1024,
+        "accuracy": 2,
+        "speed": 5,
+        "image": "hedgehog.png",
+        "languageSupport": {
+          "kind": "single_language",
+          "language": "en"
+        }
+      }
     },
     {
       "id": "sense-voice",
@@ -305,9 +675,34 @@
       "source": {
         "type": "hf",
         "repo": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
-        "files": ["model.int8.onnx", "tokens.txt"]
+        "files": [
+          "model.int8.onnx",
+          "tokens.txt"
+        ]
       },
-      "ui": {"size": "230MB", "ramMb": 1024, "accuracy": 4, "speed": 5, "bestFor": ["zh", "ja", "ko", "yue"], "image": "panda.png", "languageSupport": {"kind": "restricted", "languages": ["zh", "en", "ja", "ko", "yue"]}}
+      "ui": {
+        "size": "230MB",
+        "ramMb": 1024,
+        "accuracy": 4,
+        "speed": 5,
+        "bestFor": [
+          "zh",
+          "ja",
+          "ko",
+          "yue"
+        ],
+        "image": "panda.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "zh",
+            "en",
+            "ja",
+            "ko",
+            "yue"
+          ]
+        }
+      }
     },
     {
       "id": "canary",
@@ -321,10 +716,49 @@
           "encoder-model.int8.onnx",
           "decoder-model.int8.onnx",
           "vocab.txt",
-          { "path": "nemo128.onnx", "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx" }
+          {
+            "path": "nemo128.onnx",
+            "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx"
+          }
         ]
       },
-      "ui": {"size": "1GB", "ramMb": 3072, "accuracy": 5, "speed": 4, "image": "parrot.png", "languageSupport": {"kind": "restricted", "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"]}}
+      "ui": {
+        "size": "1GB",
+        "ramMb": 3072,
+        "accuracy": 5,
+        "speed": 4,
+        "image": "parrot.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "bg",
+            "hr",
+            "cs",
+            "da",
+            "nl",
+            "en",
+            "et",
+            "fi",
+            "fr",
+            "de",
+            "el",
+            "hu",
+            "it",
+            "lv",
+            "lt",
+            "mt",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "es",
+            "sv",
+            "ru",
+            "uk"
+          ]
+        }
+      }
     },
     {
       "id": "cohere",
@@ -342,7 +776,32 @@
           "tokens.txt"
         ]
       },
-      "ui": {"size": "2GB", "ramMb": 4096, "accuracy": 5, "speed": 2, "image": "moose.png", "languageSupport": {"kind": "restricted", "languages": ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]}}
+      "ui": {
+        "size": "2GB",
+        "ramMb": 4096,
+        "accuracy": 5,
+        "speed": 2,
+        "image": "moose.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ar",
+            "de",
+            "el",
+            "en",
+            "es",
+            "fr",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "vi",
+            "zh"
+          ]
+        }
+      }
     },
     {
       "id": "gigaam-v3",
@@ -353,11 +812,29 @@
         "type": "hf",
         "repo": "istupakov/gigaam-v3-onnx",
         "files": [
-          { "path": "v3_e2e_ctc.int8.onnx", "dest": "model.int8.onnx" },
-          { "path": "v3_e2e_ctc_vocab.txt", "dest": "vocab.txt" }
+          {
+            "path": "v3_e2e_ctc.int8.onnx",
+            "dest": "model.int8.onnx"
+          },
+          {
+            "path": "v3_e2e_ctc_vocab.txt",
+            "dest": "vocab.txt"
+          }
         ]
       },
-      "ui": {"size": "225MB", "ramMb": 2048, "accuracy": 5, "speed": 5, "image": "arctic-wolf.png", "languageSupport": {"kind": "restricted", "languages": ["ru"]}}
+      "ui": {
+        "size": "225MB",
+        "ramMb": 2048,
+        "accuracy": 5,
+        "speed": 5,
+        "image": "arctic-wolf.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ru"
+          ]
+        }
+      }
     },
     {
       "id": "gigaam-multilingual",
@@ -368,11 +845,39 @@
         "type": "hf",
         "repo": "istupakov/gigaam-multilingual-large-ctc-onnx",
         "files": [
-          { "path": "multilingual_large_ctc.int8.onnx", "dest": "model.int8.onnx" },
-          { "path": "multilingual_vocab.txt", "dest": "vocab.txt" }
+          {
+            "path": "multilingual_large_ctc.int8.onnx",
+            "dest": "model.int8.onnx"
+          },
+          {
+            "path": "multilingual_vocab.txt",
+            "dest": "vocab.txt"
+          }
         ]
       },
-      "ui": {"size": "592MB", "ramMb": 3072, "accuracy": 4, "speed": 4, "bestFor": ["ru", "kk", "ky", "uz"], "image": "snow-leopard.png", "languageSupport": {"kind": "restricted", "languages": ["ru", "kk", "ky", "uz", "en"]}}
+      "ui": {
+        "size": "592MB",
+        "ramMb": 3072,
+        "accuracy": 4,
+        "speed": 4,
+        "bestFor": [
+          "ru",
+          "kk",
+          "ky",
+          "uz"
+        ],
+        "image": "snow-leopard.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ru",
+            "kk",
+            "ky",
+            "uz",
+            "en"
+          ]
+        }
+      }
     },
     {
       "id": "omni-asr-1b-ctc",
@@ -381,9 +886,22 @@
       "source": {
         "type": "hf",
         "repo": "csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-v2-2026-02-05",
-        "files": ["model.onnx", "model.weights", "tokens.txt"]
+        "files": [
+          "model.onnx",
+          "model.weights",
+          "tokens.txt"
+        ]
       },
-      "ui": {"size": "3.7GB", "ramMb": 4096, "accuracy": 3.5, "speed": 2, "image": "lyrebird.png", "languageSupport": {"kind": "multilingual"}}
+      "ui": {
+        "size": "3.7GB",
+        "ramMb": 4096,
+        "accuracy": 3.5,
+        "speed": 2,
+        "image": "lyrebird.png",
+        "languageSupport": {
+          "kind": "multilingual"
+        }
+      }
     },
     {
       "id": "gigaam-v4-ctc",
@@ -425,7 +943,13 @@
         "ramMb": 2048,
         "bestFor": [],
         "image": "arctic-wolf.png",
-        "languageSupport": { "kind": "restricted", "languages": ["ru", "en"] }
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ru",
+            "en"
+          ]
+        }
       }
     },
     {
@@ -437,12 +961,47 @@
         "type": "hf",
         "repo": "tom-moroney/cohere-transcribe-2.0-nano-onnx",
         "files": [
-          { "path": "cohere-encoder.int8.onnx", "revision": "141b242700ffaa232be588f5aef8fb822e395a2f" },
-          { "path": "cohere-decoder.onnx", "revision": "141b242700ffaa232be588f5aef8fb822e395a2f" },
-          { "path": "tokens.txt", "revision": "141b242700ffaa232be588f5aef8fb822e395a2f" }
+          {
+            "path": "cohere-encoder.int8.onnx",
+            "revision": "141b242700ffaa232be588f5aef8fb822e395a2f"
+          },
+          {
+            "path": "cohere-decoder.onnx",
+            "revision": "141b242700ffaa232be588f5aef8fb822e395a2f"
+          },
+          {
+            "path": "tokens.txt",
+            "revision": "141b242700ffaa232be588f5aef8fb822e395a2f"
+          }
         ]
       },
-      "ui": {"size": "910MB", "ramMb": 2048, "accuracy": 4.5, "speed": 3, "image": "moose.png", "languageSupport": {"kind": "restricted", "languages": ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"], "autoDetect": true}}
+      "ui": {
+        "size": "910MB",
+        "ramMb": 2048,
+        "accuracy": 4.5,
+        "speed": 3,
+        "image": "moose.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ar",
+            "de",
+            "el",
+            "en",
+            "es",
+            "fr",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "vi",
+            "zh"
+          ],
+          "autoDetect": true
+        }
+      }
     },
     {
       "id": "cohere-2",
@@ -453,13 +1012,1611 @@
         "type": "hf",
         "repo": "tom-moroney/cohere-transcribe-2.0-onnx",
         "files": [
-          { "path": "cohere-encoder.int8.onnx", "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e" },
-          { "path": "cohere-encoder.int8.onnx.data", "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e" },
-          { "path": "cohere-decoder.onnx", "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e" },
-          { "path": "tokens.txt", "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e" }
+          {
+            "path": "cohere-encoder.int8.onnx",
+            "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e"
+          },
+          {
+            "path": "cohere-encoder.int8.onnx.data",
+            "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e"
+          },
+          {
+            "path": "cohere-decoder.onnx",
+            "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e"
+          },
+          {
+            "path": "tokens.txt",
+            "revision": "ce482d9ea804fe10ba259d94f2ab1e5c87adf89e"
+          }
         ]
       },
-      "ui": {"size": "3.5GB", "ramMb": 6144, "accuracy": 5, "speed": 2, "image": "moose.png", "languageSupport": {"kind": "restricted", "languages": ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"], "autoDetect": true}}
+      "ui": {
+        "size": "3.5GB",
+        "ramMb": 6144,
+        "accuracy": 5,
+        "speed": 2,
+        "image": "moose.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ar",
+            "de",
+            "el",
+            "en",
+            "es",
+            "fr",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "vi",
+            "zh"
+          ],
+          "autoDetect": true
+        }
+      }
+    },
+    {
+      "id": "tinyasr:en-es-it-pt",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": true,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/en-es-it-pt.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "30.7MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "en",
+            "es",
+            "it",
+            "pt"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (en-es-it-pt)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 32201841,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": true,
+        "bestFor": "Offline-ready default for English, Spanish, Italian & Portuguese"
+      }
+    },
+    {
+      "id": "tinyasr:hi-mr-ur",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/hi-mr-ur.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "30.4MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "hi",
+            "mr",
+            "ur"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (hi-mr-ur)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 31845582,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for hi, mr, ur"
+      }
+    },
+    {
+      "id": "tinyasr:ta-te-kn-ml",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ta-te-kn-ml.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "37.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ta",
+            "te",
+            "kn",
+            "ml"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ta-te-kn-ml)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 38749394,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ta, te, kn, ml"
+      }
+    },
+    {
+      "id": "tinyasr:gu-bn-pa-si-or-as",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/gu-bn-pa-si-or-as.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.5MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "gu",
+            "bn",
+            "pa",
+            "si",
+            "or",
+            "as"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (gu-bn-pa-si-or-as)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 38290793,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for gu, bn, pa, si, or, as"
+      }
+    },
+    {
+      "id": "tinyasr:bn",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/bn.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "34.2MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "bn"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (bn)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 35834382,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for bn"
+      }
+    },
+    {
+      "id": "tinyasr:zh",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/zh.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.5MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "zh"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (zh)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 37248428,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for zh"
+      }
+    },
+    {
+      "id": "tinyasr:yue",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/yue.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "37.9MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "yue"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (yue)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 39728127,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for yue"
+      }
+    },
+    {
+      "id": "tinyasr:ja",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ja.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "37.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ja"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ja)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 38764152,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ja"
+      }
+    },
+    {
+      "id": "tinyasr:ko",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ko.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ko"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ko)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 37771646,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ko"
+      }
+    },
+    {
+      "id": "tinyasr:fr-de",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/fr-de.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "30.8MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "fr",
+            "de"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (fr-de)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 32274593,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for fr, de"
+      }
+    },
+    {
+      "id": "tinyasr:ar",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ar.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "29.8MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ar"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ar)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 31288180,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ar"
+      }
+    },
+    {
+      "id": "tinyasr:en-ru-uk",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/en-ru-uk.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "31.9MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "en",
+            "ru",
+            "uk"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (en-ru-uk)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 33400935,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for en, ru, uk"
+      }
+    },
+    {
+      "id": "tinyasr:id-ms",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/id-ms.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "29.9MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "id",
+            "ms"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (id-ms)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 31307736,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for id, ms"
+      }
+    },
+    {
+      "id": "tinyasr:vi",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/vi.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "vi"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (vi)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36794068,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for vi"
+      }
+    },
+    {
+      "id": "tinyasr:th-lo",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/th-lo.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "th",
+            "lo"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (th-lo)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36804870,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for th, lo"
+      }
+    },
+    {
+      "id": "tinyasr:tr-az",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/tr-az.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "29.9MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "tr",
+            "az"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (tr-az)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 31313496,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for tr, az"
+      }
+    },
+    {
+      "id": "tinyasr:nl-sv-no-da-is-af",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/nl-sv-no-da-is-af.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.5MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "nl",
+            "sv",
+            "no",
+            "da",
+            "is",
+            "af"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (nl-sv-no-da-is-af)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 38278216,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for nl, sv, no, da, is, af"
+      }
+    },
+    {
+      "id": "tinyasr:pl-cs-sk",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/pl-cs-sk.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "30.3MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "pl",
+            "cs",
+            "sk"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (pl-cs-sk)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 31813763,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for pl, cs, sk"
+      }
+    },
+    {
+      "id": "tinyasr:bg-sr-hr-bs-sl-mk",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/bg-sr-hr-bs-sl-mk.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "bg",
+            "sr",
+            "hr",
+            "bs",
+            "sl",
+            "mk"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (bg-sr-hr-bs-sl-mk)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36792910,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for bg, sr, hr, bs, sl, mk"
+      }
+    },
+    {
+      "id": "tinyasr:ro-sq",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ro-sq.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ro",
+            "sq"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ro-sq)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36809390,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ro, sq"
+      }
+    },
+    {
+      "id": "tinyasr:hu-fi-et",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/hu-fi-et.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "hu",
+            "fi",
+            "et"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (hu-fi-et)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 37774766,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for hu, fi, et"
+      }
+    },
+    {
+      "id": "tinyasr:lt-lv",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/lt-lv.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "lt",
+            "lv"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (lt-lv)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36807639,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for lt, lv"
+      }
+    },
+    {
+      "id": "tinyasr:el",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/el.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "34.2MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "el"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (el)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 35845004,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for el"
+      }
+    },
+    {
+      "id": "tinyasr:he",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/he.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "he"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (he)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 37799563,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for he"
+      }
+    },
+    {
+      "id": "tinyasr:fa",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/fa.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "34.2MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "fa"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (fa)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 35815690,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for fa"
+      }
+    },
+    {
+      "id": "tinyasr:en-fa",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/en-fa.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "28.7MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "en",
+            "fa"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (en-fa)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 30111631,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for en, fa"
+      }
+    },
+    {
+      "id": "tinyasr:en-km",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/en-km.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "28.7MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "en",
+            "km"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (en-km)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 30127841,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for en, km"
+      }
+    },
+    {
+      "id": "tinyasr:am",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/am.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "am"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (am)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36730123,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for am"
+      }
+    },
+    {
+      "id": "tinyasr:be",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/be.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "be"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (be)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36771925,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for be"
+      }
+    },
+    {
+      "id": "tinyasr:ka-hy",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ka-hy.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ka",
+            "hy"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ka-hy)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36813389,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ka, hy"
+      }
+    },
+    {
+      "id": "tinyasr:kk-ky",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/kk-ky.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "kk",
+            "ky"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (kk-ky)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 37766858,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for kk, ky"
+      }
+    },
+    {
+      "id": "tinyasr:ku",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/ku.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "ku"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (ku)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36787158,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for ku"
+      }
+    },
+    {
+      "id": "tinyasr:mn",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/mn.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "mn"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (mn)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36715471,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for mn"
+      }
+    },
+    {
+      "id": "tinyasr:my",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/my.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "34.2MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "my"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (my)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 35838550,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for my"
+      }
+    },
+    {
+      "id": "tinyasr:tg",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/tg.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "tg"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (tg)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36742394,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for tg"
+      }
+    },
+    {
+      "id": "tinyasr:tk",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/tk.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "35.1MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "tk"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (tk)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 36778359,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for tk"
+      }
+    },
+    {
+      "id": "tinyasr:tt-ba",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/tt-ba.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "36.0MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "tt",
+            "ba"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (tt-ba)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 37754681,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for tt, ba"
+      }
+    },
+    {
+      "id": "tinyasr:uz",
+      "engine": "tiny_asr",
+      "quantization": "int4",
+      "bundled": false,
+      "source": {
+        "type": "hf",
+        "repo": "TelegramMessenger/TinyASR",
+        "files": [
+          "models/uz.tzf.gz",
+          "models/tinylid.bin.gz",
+          "models/silero_vad.onnx.gz"
+        ]
+      },
+      "ui": {
+        "size": "32.6MB",
+        "ramMb": 256,
+        "accuracy": 4,
+        "speed": 5,
+        "image": "tinyasr.png",
+        "languageSupport": {
+          "kind": "restricted",
+          "languages": [
+            "uz"
+          ],
+          "autoDetect": true
+        }
+      },
+      "info": {
+        "displayName": "TinyASR (uz)",
+        "accuracyGrade": "B+",
+        "systemWeight": "Ultra-Light (CPU Instant)",
+        "diskBytes": 34192838,
+        "ramEstimate": "~250 MB",
+        "timestamps": "Native word timestamps + punctuation",
+        "license": "Apache-2.0",
+        "bundled": false,
+        "bestFor": "Fast on-device CPU transcription for uz"
+      }
     }
   ],
   "_vad_comment": "Voice-activity detection model, auto-downloaded during transcription (not user-selectable).",
@@ -471,14 +2628,26 @@
   "diarize": {
     "id": "speaker-diarize",
     "repo": "altunenes/speaker-diarization-community-1-onnx",
-    "files": ["segmentation-community-1.onnx", "embedding_model.onnx"],
-    "ui": {"size": "40MB", "accuracy": 3, "image": "diarize.png", "languageSupport": {"kind": "multilingual"}}
+    "files": [
+      "segmentation-community-1.onnx",
+      "embedding_model.onnx"
+    ],
+    "ui": {
+      "size": "40MB",
+      "accuracy": 3,
+      "image": "diarize.png",
+      "languageSupport": {
+        "kind": "multilingual"
+      }
+    }
   },
   "_diarizeSortformer_comment": "Default speaker diarization model: NVIDIA Nemotron-3-Diarization (Sortformer v3, up to 8 speakers). The model above stays as the lighter option and handles more than 8 speakers.",
   "diarizeSortformer": {
     "id": "speaker-diarize-sortformer",
     "repo": "altunenes/parakeet-rs",
-    "files": ["nemotron-3-diarization/nemotron3_diar_v3.onnx"],
+    "files": [
+      "nemotron-3-diarization/nemotron3_diar_v3.onnx"
+    ],
     "revision": "4d2a8bc71f5c896ec40faa59732e6716295edaf2",
     "license": {
       "spdx": "OpenMDW-1.1",
@@ -486,7 +2655,15 @@
       "attribution": "NVIDIA Nemotron-3-Diarization; ONNX conversion by altunenes",
       "commercialUse": true
     },
-    "ui": {"size": "400MB", "ramMb": 1024, "accuracy": 4.5, "image": "diarize.png", "languageSupport": {"kind": "multilingual"}}
+    "ui": {
+      "size": "400MB",
+      "ramMb": 1024,
+      "accuracy": 4.5,
+      "image": "diarize.png",
+      "languageSupport": {
+        "kind": "multilingual"
+      }
+    }
   },
   "_aligner_comment": "Optional MMS forced-alignment model, downloaded separately under CC BY-NC 4.0.",
   "aligner": {
@@ -504,6 +2681,14 @@
       "attribution": "Meta MMS forced-alignment model; upstream conversion by MahmoudAshraf; ONNX conversion by onnx-community",
       "commercialUse": false
     },
-    "ui": {"size": "317MB", "ramMb": 1024, "accuracy": 4, "image": "diarize.png", "languageSupport": {"kind": "multilingual"}}
+    "ui": {
+      "size": "317MB",
+      "ramMb": 1024,
+      "accuracy": 4,
+      "image": "diarize.png",
+      "languageSupport": {
+        "kind": "multilingual"
+      }
+    }
   }
 }

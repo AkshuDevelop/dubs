@@ -211,6 +211,7 @@ impl ModelManager {
             MEngine::SenseVoice => ("sense_voice", entry.id.clone()),
             MEngine::Parakeet => ("parakeet", entry.id.clone()),
             MEngine::OmniAsr => ("omni_asr", entry.id.clone()),
+            MEngine::TinyAsr => ("tinyasr", entry.id.trim_start_matches("tinyasr:").to_string()),
             MEngine::Whisper => ("whisper", entry.id.clone()),
         };
         let mut key = base.clone();

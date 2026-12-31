@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 diarize = { path = "../diarize" }
+tinyasr = { path = "../tinyasr", features = ["std"] }
+flate2 = "1"
 hf-hub = "0.5.0"
 dirs = "5.0"
 regex = "1"

@@ -106,6 +106,9 @@ pub struct ModelEntry {
     /// Display metadata consumed by the frontend. Optional for backend-only use.
     #[serde(default)]
     pub ui: Option<Ui>,
+    /// Whether this model ships pre-bundled inside installer resources.
+    #[serde(default)]
+    pub bundled: bool,
 }
 
 impl ModelEntry {
@@ -121,6 +124,7 @@ impl ModelEntry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Engine {
+    TinyAsr,
     Whisper,
     Parakeet,
     Moonshine,
@@ -506,7 +510,8 @@ mod tests {
             assert!(
                 matches!(
                     e.engine,
-                    Engine::Whisper
+                    Engine::TinyAsr
+                        | Engine::Whisper
                         | Engine::Parakeet
                         | Engine::Moonshine
                         | Engine::SenseVoice

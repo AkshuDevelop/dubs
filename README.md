@@ -1,229 +1,175 @@
-# AutoSubs
+<div align="center">
 
-Local-first AI subtitles. No cloud, no subscription, no data leaving your machine.
+<h1>DUBS</h1>
 
-Use it as a standalone app, or connect to **DaVinci Resolve**, **Adobe Premiere Pro**, and **After Effects**.
+<p><strong>DaVinci Resolve Subtitles — Fast, Lightweight, Zero Whisper</strong></p>
 
-- 🎙️ **Speech to Subtitles:** Turns audio or video into accurate, timestamped subtitles. Pick from several AI models, from fast and lightweight to maximum accuracy.
-- 👥 **Speaker Labels:** Automatically detects who is speaking and labels each speaker, so you can give each person their own style.
-- 🌍 **1,000+ Languages:** Transcribe or translate almost any language, all processed on your own machine.
-- 💻 **Mac, Windows & Linux:** Works on Apple Silicon and Intel Macs, Windows, and Linux. Everything runs offline.
+<p>
+  <a href="https://github.com/AkshuDevelop/dubs/releases/latest">
+    <img alt="Latest Release" src="https://img.shields.io/github/v/release/AkshuDevelop/dubs?style=flat-square&label=release&color=3b82f6" />
+  </a>
+  <img alt="Platforms" src="https://img.shields.io/badge/platform-Arch%20Linux%20%7C%20Linux%20%7C%20Windows-1793d1?style=flat-square&logo=linux&logoColor=white" />
+  <img alt="DaVinci Resolve" src="https://img.shields.io/badge/DaVinci%20Resolve-Free%20%26%20Studio-e11d48?style=flat-square" />
+  <img alt="Engines" src="https://img.shields.io/badge/engine-TinyASR%20%2B%20transcribe.cpp-10b981?style=flat-square" />
+  <a href="LICENSE">
+    <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square" />
+  </a>
+</p>
 
-[![Downloads](https://img.shields.io/endpoint?url=https://tom-moroney.com/release-tracker/data/badge-downloads.json)](https://tom-moroney.com/release-tracker/)
-[![Weekly App Opens](https://img.shields.io/endpoint?url=https://tom-moroney.com/release-tracker/data/badge-weekly-users.json&style=flat)](https://tom-moroney.com/release-tracker/)
-[![New Downloads / Week](https://img.shields.io/endpoint?url=https://tom-moroney.com/release-tracker/data/badge-weekly-downloads.json)](https://tom-moroney.com/release-tracker/)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/tmoroney/auto-subs)
+<p>
+  Local-first AI subtitle generation built specifically for <strong>DaVinci Resolve Free &amp; Studio</strong>.<br />
+  No cloud, no subscriptions, no Whisper bloat — works offline out of the box.
+</p>
 
-<img width="600" alt="AutoSubs UI" src="https://github.com/user-attachments/assets/5a95ef0c-43c7-426c-9d7b-ed3af4974a5c" />
+<p>
+  <a href="#installation">Install</a> &bull;
+  <a href="#quick-start-davinci-resolve">Quick Start</a> &bull;
+  <a href="#model-matrix">Models</a> &bull;
+  <a href="#feature-highlights">Features</a> &bull;
+  <a href="#why-dubs">Why DUBS?</a> &bull;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+</div>
 
 ---
 
-## Download
+## Why DUBS?
 
-| Platform | Installer |
-|---|---|
-| 🪟 Windows | [AutoSubs-windows-x86_64.exe](https://github.com/tmoroney/auto-subs/releases/latest/download/AutoSubs-windows-x86_64.exe) |
-| 🍎 macOS (Apple Silicon) | [AutoSubs-Mac-ARM.pkg](https://github.com/tmoroney/auto-subs/releases/latest/download/AutoSubs-Mac-ARM.pkg) |
-| 🍎 macOS (Intel) | [AutoSubs-Mac-Intel.pkg](https://github.com/tmoroney/auto-subs/releases/latest/download/AutoSubs-Mac-Intel.pkg) |
-| 🐧 Linux (Debian/Ubuntu) | [AutoSubs-linux-x86_64.deb](#linux-install) |
-| 🐧 Linux (Fedora/openSUSE) | [AutoSubs-linux-x86_64.rpm](https://github.com/tmoroney/auto-subs/releases/latest/download/AutoSubs-linux-x86_64.rpm) |
+DUBS is a focused, Linux-first fork of [tmoroney/auto-subs](https://github.com/tmoroney/auto-subs) engineered for speed, reliability, and small disk/memory footprints inside DaVinci Resolve workflows.
 
-### macOS Homebrew
+| Capability | DUBS | Upstream `tmoroney/auto-subs` |
+| :--- | :--- | :--- |
+| **Inference Stack** | **Zero Whisper** — TinyASR (SIMD CPU) + `transcribe.cpp` (GGUF) | Includes `whisper-rs` + legacy ONNX models |
+| **Offline First-Run** | **Bundled TinyASR** (`en-es-it-pt` + `tinylid` + Silero VAD) ready on launch | Requires downloading a model first |
+| **Model Storage** | **Persistent user-chosen folder** (`app_data_dir/models` default) | Cache-dir risk of OS cleanup / re-downloads |
+| **Linux GPU Acceleration** | **Vulkan GPU** support via `transcribe.cpp` (AMD, Intel, NVIDIA) | CPU/platform-dependent legacy stacks |
+| **Memory & Disk Hygiene** | **Live RAM/VRAM watchdog & Disk GC** for models and temp files | Manual cleanup |
+| **Arch Linux Packaging** | **Native `PKGBUILD`** + Wayland-safe `dubs-launcher` wrapper | `.deb` / `.rpm` focus |
+| **Caption Styling** | **28 cross-platform presets** (5 categories) + **mid-timeline switching** | Standard preset flow |
+| **Resolve Compatibility** | **Free & Studio parity** via sandboxed Fusion Lua + auto-fallback sync | Shared cross-editor architecture |
 
-macOS users can also install AutoSubs with Homebrew:
+---
+
+## Feature Highlights
+
+- **Mid-Timeline Caption Style Switching** — Switch caption styles mid-timeline across 28 built-in cross-platform presets organized into 5 categories: *Shorts / Reels / Viral*, *YouTube / Creator*, *Cinema / Documentary*, *Podcast / Multi-Speaker*, and *Tech / Gaming / Hooks*. Import and export shareable JSON preset packs.
+- **Hardware Auto-Tuner & Model Info Cards** — Automatically probes your CPU, RAM, and GPU to show a Hardware Fit badge per model, paired with clickable info (`ⓘ`) cards displaying quantization, disk/RAM estimates, accuracy grade, timestamps, and license metadata.
+- **Silence & Filler-Word Detector + Resolve Cut Markers** — Flag dead air and filler words directly in the transcript and push Resolve cut markers to tighten pacing fast.
+- **Bilingual Dual-Line Subtitles** — Edit and preview primary and translated lines together for clean dual-language captions.
+- **Safe-Zone Overlays** — Live preview guides for **9:16** (TikTok / Reels / Shorts), **16:9** (YouTube), and **Broadcast** title/action-safe frames.
+- **Live RAM/VRAM & Disk GC** — Automatic memory watchdog unloads idle weights and lets you reclaim disk space from downloaded models and temporary files.
+- **Zero Clutter** — No Auto-Emoji injection, no Adobe CEP overhead, no bundled telemetry or auto-updater nagging.
+
+---
+
+## Model Matrix
+
+All models run 100% locally on your machine. Metadata below mirrors [`AutoSubs-App/models.json`](AutoSubs-App/models.json).
+
+### TinyASR (Bundled Offline Default + Language Packs)
+
+Pure-Rust SIMD ASR powered by [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) (Apache-2.0) with `tinylid` language detection and Silero VAD.
+
+| Pack | Status | Size | RAM | Grade | Weight | Languages | Timestamps | License |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `tinyasr:en-es-it-pt` | **Bundled** | 30.7 MB | ~250 MB | B+ | Ultra-Light (CPU Instant) | `en`, `es`, `it`, `pt` | Native word timestamps + punctuation | Apache-2.0 |
+| **38 TinyASR Packs** | On-demand | ~30–38 MB each | ~250 MB | B+ | Ultra-Light (CPU Instant) | **75 languages** (collapsible pack picker) | Native word timestamps + punctuation | Apache-2.0 |
+
+### `transcribe.cpp` GGUF Models (14 Models)
+
+Unified GGUF inference powered by [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) with **Vulkan GPU**, CUDA, or CPU fallback.
+
+| Model | ID | Quant | Size | RAM | Grade | System Weight | Languages | Timestamps | Translation | License |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :--- | :---: | :--- |
+| **Parakeet TDT-CTC 110M** | `parakeet-tdt_ctc-110m` | `Q8_0` | 129 MB | ~0.5 GB | B+ | Ultra-Light (Any CPU) | EN (1) | Native token timestamps | — | CC-BY-4.0 |
+| **Canary 180M Flash** | `canary-180m-flash` | `Q8_0` | 208 MB | ~0.7 GB | B+ | Ultra-Light (Any CPU) | EN, DE, ES, FR (4) | VAD + MMS Aligner | Yes | CC-BY-4.0 |
+| **Granite Speech 5.0 470M TurboCTC** | `granite-speech-5.0-470m-turboctc` | `Q8_0` | 482 MB | ~1.5 GB | A- | Balanced (Best on GPU) | EN (1) | VAD + MMS Aligner | — | Apache-2.0 |
+| **Cohere Transcribe 2 Nano** | `cohere-transcribe-2.0-nano` | `Q8_0` | 503 MB | ~1.5 GB | A- | Balanced (Any Hardware) | 14 languages | Native word timestamps | — | Apache-2.0 |
+| **Parakeet TDT 0.6B v2** | `parakeet-tdt-0.6b-v2` | `Q8_0` | 696 MB | ~2.0 GB | A- | Balanced (Any Hardware) | EN (1) | Native token timestamps | — | CC-BY-4.0 |
+| **Parakeet Unified English 0.6B** | `parakeet-unified-en-0.6b` | `Q8_0` | 697 MB | ~2.0 GB | A- | Balanced (Recommended EN) | EN (1) | Native token timestamps | — | CC-BY-4.0 |
+| **Parakeet TDT 0.6B v3** | `parakeet-tdt-0.6b-v3` | `Q8_0` | 705 MB | ~2.0 GB | A- | Balanced (Recommended EU) | 25 languages (EU + RU/UK) | Native token timestamps | — | CC-BY-4.0 |
+| **Parakeet Ultra** | `parakeet-ultra` | `Q8_0` | 706 MB | ~2.0 GB | A- | Balanced (Any Hardware) | 25 languages (EU + RU/UK) | Native token timestamps | — | CC-BY-4.0 |
+| **Qwen3-ASR 0.6B** | `qwen3-asr-0.6b` | `Q8_0` | 811 MB | ~2.5 GB | A- | Balanced (CPU / GPU) | 30 languages | VAD + MMS Aligner | — | Apache-2.0 |
+| **Parakeet Multitalker English** | `multitalker-parakeet-streaming-0.6b-v1` | `Q8_0` | 833 MB | ~2.5 GB | B | Balanced (CPU / GPU) | EN (1) | Native token timestamps + Overlap Diarize | — | CC-BY-4.0 |
+| **Canary 1B v2** | `canary-1b-v2` | `Q8_0` | 1.07 GB | ~3.5 GB | A- | Medium-Heavy (GPU Preferred) | 25 languages (EU + RU/UK) | VAD + MMS Aligner | Yes | CC-BY-4.0 |
+| **Qwen3-ASR 1.7B** | `qwen3-asr-1.7b` | `Q5_K_M` | 1.41 GB | ~5.0 GB | A | Heavy (GPU Recommended) | 30 languages | VAD + MMS Aligner | — | Apache-2.0 |
+| **Cohere Transcribe 2** | `cohere-transcribe-2.0` | `Q5_K_M` | 1.55 GB | ~5.5 GB | A | Heavy (GPU Recommended) | 14 languages | Native word timestamps | — | Apache-2.0 |
+| **Canary-Qwen 2.5B** | `canary-qwen-2.5b` | `Q5_K_M` | 1.85 GB | ~5.5 GB | A | Heavy (GPU Recommended) | EN (1) | VAD + MMS Aligner | — | CC-BY-4.0 |
+
+> [!NOTE]
+> Models that use `VAD + MMS Aligner` rely on the optional Meta MMS forced-alignment weights (**CC-BY-NC-4.0**, non-commercial use only). See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for full weight licensing.
+
+---
+
+## Installation
+
+Grab the latest build from the [Releases page](https://github.com/AkshuDevelop/dubs/releases/latest).
+
+### Arch Linux (Recommended)
+
+Install a prebuilt `.pkg.tar.zst` package:
 ```bash
-brew install --cask auto-subs
+sudo pacman -U dubs-*.pkg.tar.zst
 ```
 
-### Linux install
-
-**Debian/Ubuntu (.deb):**
+Or build natively from [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD):
 ```bash
-wget https://github.com/tmoroney/auto-subs/releases/latest/download/AutoSubs-linux-x86_64.deb
-sudo apt install ./AutoSubs-linux-x86_64.deb
+cd packaging/arch
+makepkg -si
 ```
 
-**Fedora/openSUSE (.rpm):**
-Download [AutoSubs-linux-x86_64.rpm](https://github.com/tmoroney/auto-subs/releases/latest/download/AutoSubs-linux-x86_64.rpm) and open it with your package manager.
+Optional Vulkan GPU drivers (recommended for faster GGUF transcription):
+- **AMD:** `sudo pacman -S vulkan-radeon`
+- **Intel:** `sudo pacman -S vulkan-intel`
+- **NVIDIA:** `sudo pacman -S nvidia-utils`
 
-<a href="https://www.buymeacoffee.com/tmoroney" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 48px !important;width: 173px !important;" ></a>
+### Debian / Ubuntu (`.deb`)
 
----
+```bash
+sudo apt install ./dubs_*_amd64.deb
+```
 
-## Quick Start
+### Fedora / openSUSE (`.rpm`)
 
-### Standalone Mode
-1. Launch AutoSubs and select an audio or video file.
-2. Pick your model and language/translation options.
-3. Click **Transcribe**. Edit speakers and subtitles as needed.
-4. Export as SRT, text, or copy to clipboard.
+```bash
+sudo dnf install ./dubs-*.x86_64.rpm
+```
 
-### DaVinci Resolve Mode
-1. Open DaVinci Resolve → **Workspace → Scripts → AutoSubs**.
-2. Select your timeline/audio source and settings.
-3. Click **Transcribe**. Edit speakers and subtitles as needed.
-4. Send styled subtitles back to Resolve.
+### Portable Linux (`.AppImage`)
 
-> [!WARNING]
-> Mac App Store version not supported - download DaVinci Resolve from [blackmagicdesign.com](https://www.blackmagicdesign.com/products/davinciresolve/) instead.
+```bash
+chmod +x DUBS-*.AppImage
+./DUBS-*.AppImage
+```
 
-### Adobe Premiere Pro / After Effects Mode
-1. Launch AutoSubs and open Premiere Pro or After Effects (the CEP extension loads automatically).
-2. Select the Adobe integration from AutoSubs to export timeline audio for transcription, or import generated subtitles into your project.
-3. In Premiere Pro, subtitles are imported as caption tracks; in After Effects, SRT entries are created as text layers.
+### Windows
 
-### Command Line Interface
-
-For command-line usage, see the **[CLI Guide](CLI.md)** with complete reference, examples, and troubleshooting.
+Download and run **`DUBS-Setup.exe`** from the [latest release](https://github.com/AkshuDevelop/dubs/releases/latest).
 
 ---
 
-## Documentation
+## Quick Start (DaVinci Resolve)
 
-- **[CLI Guide](CLI.md)** - Command-line interface reference
-- **[Contributing Guide](CONTRIBUTING.md)** - Development setup and contribution workflow
-- **[AutoSubs-App README](AutoSubs-App/README.md)** - Technical architecture and code organization
-- **[Resolve Integration](Resolve-Integration/README.md)** - DaVinci Resolve integration architecture and development
-- **[Adobe Extension](Adobe-Extension/README.md)** - Adobe Premiere Pro/After Effects integration details
-- **[Arch Linux](docs/arch-linux.md)** - Dependencies, Wayland compositing, and Resolve paths on Arch
+Works identically on **DaVinci Resolve Free** and **DaVinci Resolve Studio** — no Studio-only external scripting API required.
+
+1. Open your project and timeline in **DaVinci Resolve**.
+2. Go to **Workspace &rarr; Scripts &rarr; Utility &rarr; DUBS** to start the bridge and open DUBS.
+3. Click **Transcribe** (uses bundled TinyASR offline by default, or any downloaded GGUF model), review/style captions, and send them back to your timeline.
 
 > [!TIP]
-> I highly recommend checking out **[DeepWiki](https://deepwiki.com/tmoroney/auto-subs)** for asking questions and understanding the codebase.
+> **Wayland users:** The desktop entry launches DUBS through `dubs-launcher`, which automatically sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Wayland sessions (unless you already set it) to prevent blank windows and WebKitGTK compositing glitches.
 >
-> [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/tmoroney/auto-subs)
+> **Custom/Flatpak/read-only `/opt/resolve`:** On Linux, DUBS automatically falls back to syncing `DUBS.lua` into `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/DUBS.lua`. See [docs/arch-linux.md](docs/arch-linux.md) for extra Linux notes.
 
 ---
 
-## Supported Models
+## License & Acknowledgments
 
-AutoSubs ships with several local transcription model families. All run fully on-device — nothing is sent to the cloud. Models are downloaded on demand from the in-app Model Manager.
+DUBS is released under the **MIT License** — see [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
-> Accuracy is a relative 1–4 rating within AutoSubs (higher is better). Sizes and RAM figures are approximate.
-
-### Whisper
-
-OpenAI's Whisper, via `whisper-rs` (GGML). Each size is available in a multilingual variant and an `.en` English-only variant (the `.en` models are slightly more accurate on English audio).
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| tiny / tiny.en | 80 MB | 1 GB | Multilingual / English | ★ |
-| base / base.en | 150 MB | 1 GB | Multilingual / English | ★ |
-| small / small.en | 480 MB | 2 GB | Multilingual / English | ★★ |
-| medium / medium.en | 1.5 GB | 5 GB | Multilingual / English | ★★★ |
-| large-v3-turbo | 1.6 GB | 6 GB | Multilingual | ★★★ |
-| large-v3 | 3.1 GB | 10 GB | Multilingual | ★★★★ |
-
-### Moonshine
-
-Useful Sensors' Moonshine, via ONNX Runtime. The `tiny` English model is quantized; the language-specific `tiny` variants and the `base` model are float-precision.
-
-| Model | Size | RAM | Language | Accuracy |
-|---|---|---|---|---|
-| moonshine-tiny | 60 MB | 1 GB | English | ★ |
-| moonshine-tiny-ar | 120 MB | 1 GB | Arabic | ★★★ |
-| moonshine-tiny-zh | 120 MB | 1 GB | Chinese | ★★★ |
-| moonshine-tiny-ja | 120 MB | 1 GB | Japanese | ★★★ |
-| moonshine-tiny-ko | 120 MB | 1 GB | Korean | ★★★ |
-| moonshine-tiny-uk | 120 MB | 1 GB | Ukrainian | ★★ |
-| moonshine-tiny-vi | 120 MB | 1 GB | Vietnamese | ★★★ |
-| moonshine-base | 200 MB | 1 GB | English | ★★ |
-
-### Parakeet
-
-NVIDIA's Parakeet-TDT-0.6B-v3 (int8 ONNX). Fast and accurate, with support for 25 European languages plus Russian and Ukrainian. Orukeet is a community variant on the same engine — faster and more accurate than Parakeet, with weights under CC BY-SA 4.0.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| orukeet | 672 MB | 4 GB | 25 languages (EU + RU + UK) | ★★★★ |
-| parakeet | 700 MB | 2 GB | 25 languages (EU + RU + UK) | ★★★★ |
-
-### SenseVoice
-
-Alibaba's SenseVoice (int8 ONNX). Compact and well-suited to CJK audio.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| sense-voice | 230 MB | 1 GB | Chinese, English, Japanese, Korean, Cantonese | ★★★ |
-
-### Canary
-
-NVIDIA's Canary-1B-v2 (int8 ONNX). A multilingual encoder-decoder model that also supports native translation.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| canary | 1 GB | 3 GB | 25 languages (EU + RU + UK) | ★★★★ |
-
-### Cohere
-
-Cohere Transcribe (int4 ONNX). The highest-accuracy option for a focused set of 14 widely-spoken languages.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| cohere | 2 GB | 4 GB | Arabic, German, Greek, English, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Vietnamese, Chinese | ★★★★ |
-
-### GigaAM
-
-Sber's GigaAM v3 (int8 ONNX). A Conformer model trained on 700k hours of Russian speech — the most accurate option for Russian audio. The end-to-end CTC variant outputs punctuated, normalized text.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| gigaam-v3 | 225 MB | 2 GB | Russian, English | ★★★★ |
-| gigaam-v4-ctc | 242 MB | 2 GB | Russian, English | Unrated |
-
-[GigaAM v4 CTC (int8 ONNX)](https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/868283a297ad4a85b73ad06a080950d0e0aec07e/ctc-e2e) is an optional model for Russian and English. It adds punctuation, capitalization and number formatting. Word timings are estimated by default and can be refined with the optional aligner.
-
-GigaAM Multilingual (600M, int8 ONNX) covers Central Asian languages that the other models handle poorly — Whisper large v3 scores 58–110% WER on Kazakh, Kyrgyz and Uzbek. It uses a character-wise CTC head, so unlike GigaAM v3 its output has no punctuation or capitalization.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| gigaam-multilingual | 592 MB | 3 GB | Russian, Kazakh, Kyrgyz, Uzbek, English | ★★★★ |
-
-### Omni-ASR
-
-Meta's Omnilingual ASR (1B CTC, fp32 ONNX). Covers 1600+ languages, making it the fallback for languages no specialist model supports. Output is lowercase with no punctuation.
-
-| Model | Size | RAM | Languages | Accuracy |
-|---|---|---|---|---|
-| omni-asr-1b-ctc | 3.7 GB | 4 GB | 1600+ languages | ★★★ |
-
-### Diarization & VAD
-
-In addition to transcription models, AutoSubs downloads a speaker diarization model (~40 MB, user-selectable from the Model Manager) and a Silero VAD model (auto-downloaded for voice activity detection during transcription). An optional MMS forced-alignment model (~320 MB, CC BY-NC 4.0) can also be downloaded for word-level timestamps — see [Model licensing](#model-licensing).
-
----
-
-## Integrations
-
-AutoSubs can run as a standalone subtitle generator, connect directly to DaVinci Resolve, or communicate with Adobe Premiere Pro and After Effects through the bundled CEP extension.
-
-Select a Preset Style |  Or create your own
-:-------------------------:|:-------------------------:
-<img width="800" alt="Transcription Page" src="https://github.com/user-attachments/assets/f5338833-cdbb-4aae-9480-0aa8cbffda60"> | <img width="500" alt="Advanced Settings" src="https://github.com/user-attachments/assets/9d2680ce-e80a-408f-a36f-54387a16f53c">
-
----
-
-## Contributing
-
-PRs are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for how to get started, including the dev setup and a full codebase walkthrough via **[AutoSubs DeepWiki](https://deepwiki.com/tmoroney/auto-subs)**.
-
-For detailed information about the DaVinci Resolve integration architecture, Lua server, Fusion macro system, and development workflow, see [Resolve-Integration/README.md](Resolve-Integration/README.md).
-
----
-
-## Model licensing
-
-AutoSubs code is MIT-licensed. The optional MMS forced-alignment weights are downloaded separately and licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for noncommercial use. Users are responsible for ensuring their use complies with the model license.
-
-The forced-aligner weights originate from Meta's MMS model, with forced-alignment conversion work by MahmoudAshraf and ONNX/INT8 conversion by [onnx-community](https://huggingface.co/onnx-community/mms-300m-1130-forced-aligner-ONNX). Conversion and quantization changes were made by those respective projects; no endorsement is implied.
-
-While MMS supports over a thousand languages, word-level alignment relies on romanizing the transcript with [uroman](https://github.com/o24s/uroman-rs). uroman covers the major world scripts (Latin, Cyrillic, Arabic, CJK, most Indic scripts, etc.), but very low-resource minority languages whose scripts are not included in its data may produce degraded or missing word timestamps.
-
-The GigaAM team trained the [original GigaAM v4 CTC model](https://huggingface.co/ai-sage/GigaAM-v4/tree/5b81216afa29c8b5a1a3e64c424c8416e18c1e5b). Maksim Popkov converted and packaged the ONNX weights. AutoSubs downloads the [MIT weight license](https://huggingface.co/ai-babai/gigaam-v4-onnx/blob/868283a297ad4a85b73ad06a080950d0e0aec07e/ctc-e2e/LICENSE), the [Apache 2.0 license](https://huggingface.co/ai-babai/gigaam-v4-onnx/blob/868283a297ad4a85b73ad06a080950d0e0aec07e/LICENSE-APACHE-2.0) and the [notice](https://huggingface.co/ai-babai/gigaam-v4-onnx/blob/868283a297ad4a85b73ad06a080950d0e0aec07e/NOTICE) alongside the model.
-
-## Acknowledgments
-
-AutoSubs is built on top of excellent open-source projects:
-
-- [whisper-rs](https://codeberg.org/tazz4843/whisper-rs) - Rust bindings for Whisper C++ library
-- [transcribe-rs](https://github.com/cjpais/transcribe-rs) - ONNX Runtime transcription with Moonshine and Parakeet models
-- [pyannote-rs](https://github.com/thewh1teagle/pyannote-rs) - Rust implementation of Pyannote for speaker diarization (integrated into app code for improvements)
+Built on the shoulders of:
+- [`tmoroney/auto-subs`](https://github.com/tmoroney/auto-subs) — Original upstream AutoSubs application (MIT)
+- [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) — Pure-Rust SIMD ASR engine and `tinylid` language detection (Apache-2.0)
+- [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) — Unified GGUF transcription engine with Vulkan / CUDA / CPU backends (MIT)
+- [`snakers4/silero-vad`](https://github.com/snakers4/silero-vad) — Voice Activity Detection (MIT)

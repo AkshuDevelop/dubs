@@ -75,7 +75,7 @@ jobs:
 
       - name: Build Tauri Linux bundles (.deb, .rpm, .AppImage)
         working-directory: AutoSubs-App
-        run: npx tauri build --bundles deb,rpm,appimage -- --no-default-features --features linux
+        run: npx tauri build --bundles deb,rpm,appimage -- --no-default-features --features "linux custom-protocol"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -111,7 +111,7 @@ jobs:
 
       - name: Build Tauri Windows NSIS installer
         working-directory: AutoSubs-App
-        run: npx tauri build --bundles nsis -- --no-default-features --features windows
+        run: npx tauri build --bundles nsis -- --no-default-features --features "windows custom-protocol"
 
       - uses: actions/upload-artifact@v4
         with:

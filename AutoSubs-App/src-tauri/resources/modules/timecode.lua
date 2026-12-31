@@ -40,8 +40,11 @@ function M.frame_from_timecode(tc, fps)
     h, m, s, ff = tonumber(h), tonumber(m), tonumber(s), tonumber(ff)
 
     local nominal = nominal_rate(fps)
+    if nominal <= 0 then
+        error("invalid frame rate: " .. tostring(fps))
+    end
     local frames = (h * 3600 + m * 60 + s) * nominal + ff
-    if sep == ";" then
+    if sep == ";" and M.is_ntsc_fractional(fps) then
         local dropped = drop_count(nominal)
         local total_minutes = h * 60 + m
         frames = frames - dropped * (total_minutes - math.floor(total_minutes / 10))
@@ -50,16 +53,21 @@ function M.frame_from_timecode(tc, fps)
 end
 
 -- Convert a frame count to a timecode string at `fps`. `drop` selects ';'
--- separators and applies the drop-frame offset. Wraps at 24h.
+-- separators and applies the drop-frame offset (only on fractional NTSC rates:
+-- 29.97, 59.94, 119.88). Wraps at 24h.
 function M.timecode_from_frame(frame, fps, drop)
     fps = tonumber(fps) or 0
     local nominal = nominal_rate(fps)
+    if nominal <= 0 then
+        error("invalid frame rate: " .. tostring(fps))
+    end
     frame = math.floor(tonumber(frame) or 0)
+    local is_drop = (drop == true) and M.is_ntsc_fractional(fps)
 
-    if drop then
+    if is_drop then
         local dropped = drop_count(nominal)
-        local frames_per_10min = round(fps * 600)
-        local frames_per_min = round(fps * 60)
+        local frames_per_10min = nominal * 600 - dropped * 9
+        local frames_per_min = nominal * 60 - dropped
         local d = math.floor(frame / frames_per_10min)
         local m = frame % frames_per_10min
         frame = frame + dropped * 9 * d
@@ -73,7 +81,7 @@ function M.timecode_from_frame(frame, fps, drop)
     local h = math.floor(frame / nominal / 3600)
 
     local width = math.max(2, #tostring(nominal - 1))
-    local sep = drop and ";" or ":"
+    local sep = is_drop and ";" or ":"
     return string.format("%02d:%02d:%02d%s%0" .. width .. "d", h, m, s, sep, ff)
 end
 

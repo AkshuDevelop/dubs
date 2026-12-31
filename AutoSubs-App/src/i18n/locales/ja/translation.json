@@ -189,7 +189,7 @@
       "openResolve": "DaVinci Resolve を開いて以下に移動：",
       "workspace": "Workspace（上部メニュー）",
       "scripts": "Scripts",
-      "autosubs": "AutoSubs"
+      "autosubs": "DUBS"
     },
     "continue": "始める"
   },
@@ -618,7 +618,7 @@
         "canGetAudio": "タイムラインから音声を取得し、字幕を送信できます。",
         "cantConnect": "タイムラインに接続できません",
         "connected": "接続済み",
-        "openResolve": "Resolve で Workspace → Scripts → AutoSubs を実行してください。"
+        "openResolve": "Resolve で Workspace → Scripts → Utility → DUBS を実行してください。"
       }
     },
     "premiere": {

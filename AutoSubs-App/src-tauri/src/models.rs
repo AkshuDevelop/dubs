@@ -53,18 +53,14 @@ pub enum ModelsDirMode {
     Fresh,
 }
 
-fn config_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
-    let data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {e}"))?;
-    fs::create_dir_all(&data_dir)
+fn config_path_in(data_dir: &Path) -> Result<PathBuf, String> {
+    fs::create_dir_all(data_dir)
         .map_err(|e| format!("Failed to create app data directory: {e}"))?;
     Ok(data_dir.join(MODELS_CONFIG_FILE))
 }
 
-fn load_config<R: Runtime>(app: &AppHandle<R>) -> ModelsConfig {
-    let Ok(path) = config_path(app) else {
+fn load_config_from(data_dir: &Path) -> ModelsConfig {
+    let Ok(path) = config_path_in(data_dir) else {
         return ModelsConfig::default();
     };
     let Ok(raw) = fs::read_to_string(path) else {
@@ -73,8 +69,15 @@ fn load_config<R: Runtime>(app: &AppHandle<R>) -> ModelsConfig {
     serde_json::from_str(&raw).unwrap_or_default()
 }
 
-fn save_config<R: Runtime>(app: &AppHandle<R>, cfg: &ModelsConfig) -> Result<(), String> {
-    let path = config_path(app)?;
+fn load_config<R: Runtime>(app: &AppHandle<R>) -> ModelsConfig {
+    let Ok(data_dir) = app.path().app_data_dir() else {
+        return ModelsConfig::default();
+    };
+    load_config_from(&data_dir)
+}
+
+fn save_config_to(data_dir: &Path, cfg: &ModelsConfig) -> Result<(), String> {
+    let path = config_path_in(data_dir)?;
     let tmp = path.with_extension("json.part");
     let data = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Failed to serialize models config: {e}"))?;
@@ -196,15 +199,91 @@ pub fn get_free_disk_bytes(path: &Path) -> u64 {
     0
 }
 
-/// Pre-download/move disk space check requiring `>= 1.25x` `required_bytes`.
-pub fn has_enough_disk_space(path: &Path, required_bytes: u64) -> bool {
-    let free = get_free_disk_bytes(path);
-    if free == 0 {
-        // Unable to probe filesystem free space; don't block the user unnecessarily.
+/// Exact integer check for `free_bytes >= 1.25 * required_bytes`.
+/// When `free_bytes == 0` (unable to probe filesystem), returns `true`.
+pub fn has_enough_disk_space_given(free_bytes: u64, required_bytes: u64) -> bool {
+    if free_bytes == 0 {
         return true;
     }
-    let threshold = (required_bytes as f64 * 1.25).ceil() as u64;
-    free >= threshold
+    let threshold = required_bytes.saturating_add(required_bytes.div_ceil(4));
+    free_bytes >= threshold
+}
+
+/// Pre-download/move disk space check requiring `>= 1.25x` `required_bytes`.
+pub fn has_enough_disk_space(path: &Path, required_bytes: u64) -> bool {
+    has_enough_disk_space_given(get_free_disk_bytes(path), required_bytes)
+}
+
+/// Returns `true` if `dir` accepts creating and removing a small probe file.
+fn is_dir_writable(dir: &Path) -> bool {
+    let probe = dir.join(format!(
+        ".dubs-write-probe-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    match fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+    {
+        Ok(_) => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Validates that a user-chosen models directory is not empty, relative, inside
+/// the ephemeral OS cache directory, or inside a temporary directory (`/tmp`,
+/// `/var/tmp`, or `std::env::temp_dir()`).
+pub fn validate_models_dir_target(target: &Path, cache_dir: Option<&Path>) -> Result<(), String> {
+    if target.as_os_str().is_empty() {
+        return Err("Models directory path cannot be empty.".into());
+    }
+    if !target.is_absolute() {
+        return Err("Models directory path must be an absolute path.".into());
+    }
+
+    let check_path = |forbidden: &Path, msg: &str| -> Result<(), String> {
+        if target.starts_with(forbidden) {
+            return Err(msg.into());
+        }
+        if let (Ok(ct), Ok(cf)) = (fs::canonicalize(target), fs::canonicalize(forbidden)) {
+            if ct.starts_with(&cf) {
+                return Err(msg.into());
+            }
+        }
+        Ok(())
+    };
+
+    if let Some(cache) = cache_dir {
+        check_path(
+            cache,
+            "Models cannot be stored inside the OS cache directory because cleaners may wipe it.",
+        )?;
+    }
+
+    let sys_temp = std::env::temp_dir();
+    check_path(
+        &sys_temp,
+        "Models cannot be stored inside a temporary directory because the OS may wipe it.",
+    )?;
+
+    #[cfg(unix)]
+    {
+        for tmp_root in [Path::new("/tmp"), Path::new("/var/tmp")] {
+            check_path(
+                tmp_root,
+                "Models cannot be stored inside /tmp or /var/tmp because the OS may wipe it.",
+            )?;
+        }
+    }
+
+    Ok(())
 }
 
 /// Recursively computes total file size inside `dir`.
@@ -377,42 +456,97 @@ pub fn get_models_dir_info<R: Runtime>(app: AppHandle<R>) -> Result<ModelsDirInf
     build_models_dir_info(&app)
 }
 
-/// Changes the active models directory with `"move"`, `"use_existing"`, or `"fresh"`.
-#[tauri::command]
-pub async fn set_models_dir<R: Runtime>(
-    app: AppHandle<R>,
-    new_path: String,
+fn get_models_dir_from_roots(data_dir: &Path) -> Result<PathBuf, String> {
+    let default_dir = default_models_dir_from(data_dir);
+    let cfg = load_config_from(data_dir);
+
+    let model_dir = match cfg.models_dir {
+        Some(custom) if !custom.trim().is_empty() => {
+            let candidate = PathBuf::from(custom.trim());
+            if fs::create_dir_all(&candidate).is_ok() {
+                candidate
+            } else {
+                tracing::warn!(
+                    "Custom models directory '{}' is inaccessible; falling back to default '{}'",
+                    candidate.display(),
+                    default_dir.display()
+                );
+                default_dir
+            }
+        }
+        _ => default_dir,
+    };
+
+    fs::create_dir_all(&model_dir)
+        .map_err(|e| format!("Failed to create models directory: {e}"))?;
+
+    Ok(model_dir)
+}
+
+fn build_models_dir_info_from_roots(
+    data_dir: &Path,
+    bundled_dir: Option<PathBuf>,
+) -> Result<ModelsDirInfo, String> {
+    let default_dir = default_models_dir_from(data_dir);
+    let active_dir = get_models_dir_from_roots(data_dir)?;
+    let manager = transcription_engine::ModelManager::new(active_dir.clone())
+        .with_bundled_dir(bundled_dir.clone());
+    let bundled_models = manager.list_bundled_files();
+    let discovered_models = scan_model_files(&active_dir);
+    let is_custom = active_dir != default_dir;
+
+    Ok(ModelsDirInfo {
+        path: active_dir.to_string_lossy().into_owned(),
+        default_path: default_dir.to_string_lossy().into_owned(),
+        is_custom,
+        free_bytes: get_free_disk_bytes(&active_dir),
+        total_models_bytes: dir_size_bytes(&active_dir),
+        bundled_dir: bundled_dir.map(|p| p.to_string_lossy().into_owned()),
+        bundled_models,
+        discovered_models,
+    })
+}
+
+/// Core implementation of `set_models_dir` parameterized by directory roots so
+/// integration tests run fully isolated without touching the user's real config.
+pub async fn set_models_dir_with_roots(
+    data_dir: &Path,
+    cache_dir: Option<&Path>,
+    bundled_dir: Option<PathBuf>,
+    new_path: &str,
     mode: ModelsDirMode,
+    free_bytes_override: Option<u64>,
 ) -> Result<SetModelsDirResult, String> {
     let trimmed = new_path.trim();
     if trimmed.is_empty() {
         return Err("Models directory path cannot be empty.".into());
     }
     let target = PathBuf::from(trimmed);
-    if !target.is_absolute() {
-        return Err("Models directory path must be an absolute path.".into());
-    }
-
-    // Refuse placing persistent models inside the ephemeral cache directory.
-    if let Ok(cache_dir) = app.path().app_cache_dir() {
-        if target.starts_with(&cache_dir) {
-            return Err(
-                "Models cannot be stored inside the OS cache directory because cleaners may wipe it."
-                    .into(),
-            );
-        }
-    }
+    validate_models_dir_target(&target, cache_dir)?;
 
     fs::create_dir_all(&target)
         .map_err(|e| format!("Failed to create target directory '{}': {e}", target.display()))?;
 
-    let old_dir = get_models_dir(app.clone())?;
+    if !is_dir_writable(&target) {
+        return Err(format!(
+            "Target directory '{}' is read-only or not writable.",
+            target.display()
+        ));
+    }
+
+    let old_dir = get_models_dir_from_roots(data_dir)?;
     let mut moved_files = 0usize;
     let mut skipped_files = 0usize;
 
     if matches!(mode, ModelsDirMode::Move) && old_dir != target {
         let required = dir_size_bytes(&old_dir);
-        if required > 0 && !has_enough_disk_space(&target, required) {
+        let free = free_bytes_override.unwrap_or_else(|| get_free_disk_bytes(&target));
+        let enough = match free_bytes_override {
+            // Explicit override of 0 simulates a genuinely full disk in tests.
+            Some(0) if required > 0 => false,
+            _ => has_enough_disk_space_given(free, required),
+        };
+        if required > 0 && !enough {
             return Err(
                 "Insufficient free disk space at destination (requires at least 1.25× current models size)."
                     .into(),
@@ -427,7 +561,7 @@ pub async fn set_models_dir<R: Runtime>(
         skipped_files = s;
     }
 
-    let default_dir = get_default_models_dir(&app)?;
+    let default_dir = default_models_dir_from(data_dir);
     let cfg = ModelsConfig {
         models_dir: if target == default_dir {
             None
@@ -435,14 +569,49 @@ pub async fn set_models_dir<R: Runtime>(
             Some(target.to_string_lossy().into_owned())
         },
     };
-    save_config(&app, &cfg)?;
+    save_config_to(data_dir, &cfg)?;
 
-    let info = build_models_dir_info(&app)?;
+    let info = build_models_dir_info_from_roots(data_dir, bundled_dir)?;
     Ok(SetModelsDirResult {
         info,
         moved_files,
         skipped_files,
     })
+}
+
+/// Changes the active models directory with `"move"`, `"use_existing"`, or `"fresh"`.
+/// Exposed for integration testing with an optional `free_bytes_override`.
+pub async fn set_models_dir_impl<R: Runtime>(
+    app: AppHandle<R>,
+    new_path: String,
+    mode: ModelsDirMode,
+    free_bytes_override: Option<u64>,
+) -> Result<SetModelsDirResult, String> {
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {e}"))?;
+    let cache_dir = app.path().app_cache_dir().ok();
+    let bundled_dir = get_bundled_models_dir(&app);
+    set_models_dir_with_roots(
+        &data_dir,
+        cache_dir.as_deref(),
+        bundled_dir,
+        &new_path,
+        mode,
+        free_bytes_override,
+    )
+    .await
+}
+
+/// Changes the active models directory with `"move"`, `"use_existing"`, or `"fresh"`.
+#[tauri::command]
+pub async fn set_models_dir<R: Runtime>(
+    app: AppHandle<R>,
+    new_path: String,
+    mode: ModelsDirMode,
+) -> Result<SetModelsDirResult, String> {
+    set_models_dir_impl(app, new_path, mode, None).await
 }
 
 /// Opens the active persistent models directory in the OS file manager.
@@ -490,27 +659,68 @@ pub fn get_downloaded_models<R: Runtime>(app: AppHandle<R>) -> Result<Vec<String
     Ok(models)
 }
 
+/// Pure helper deleting a model from `model_dir`, refusing bundled read-only
+/// models and path traversal attempts.
+pub fn delete_model_from_dirs(
+    model: &str,
+    model_dir: &Path,
+    bundled_dir: Option<&Path>,
+) -> Result<(), String> {
+    let trimmed = model.trim();
+    if trimmed.is_empty() {
+        return Err("Model identifier cannot be empty.".into());
+    }
+    if trimmed.starts_with("bundled:") {
+        return Err("Bundled offline models are read-only and cannot be deleted.".into());
+    }
+
+    let candidate_path = Path::new(trimmed);
+    if candidate_path.is_absolute()
+        || candidate_path
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(
+            "Invalid model path: absolute paths and parent traversal are not allowed.".into(),
+        );
+    }
+
+    let direct = model_dir.join(candidate_path);
+    if let Some(bundled) = bundled_dir {
+        if direct.starts_with(bundled) {
+            return Err("Bundled offline models are read-only and cannot be deleted.".into());
+        }
+        if let (Ok(cd), Ok(cb)) = (fs::canonicalize(&direct), fs::canonicalize(bundled)) {
+            if cd.starts_with(&cb) {
+                return Err("Bundled offline models are read-only and cannot be deleted.".into());
+            }
+        }
+        // Refuse deleting a bare bundled filename when no user-installed copy exists.
+        if !direct.is_file() && bundled.join(candidate_path).is_file() {
+            return Err("Bundled offline models are read-only and cannot be deleted.".into());
+        }
+    }
+
+    let deleted = transcription_engine::delete_cached_model(model_dir, trimmed);
+    if deleted {
+        return Ok(());
+    }
+    if direct.is_file() {
+        fs::remove_file(&direct).map_err(|e| format!("Failed to delete model '{trimmed}': {e}"))?;
+        return Ok(());
+    }
+    Err(format!(
+        "Failed to delete model '{trimmed}' (model may not exist)"
+    ))
+}
+
 /// Deletes a specific model from the user's persistent models directory.
 /// Bundled read-only models cannot be deleted from installer resources.
 #[tauri::command]
 pub fn delete_model<R: Runtime>(model: &str, app: AppHandle<R>) -> Result<(), String> {
-    if model.starts_with("bundled:") {
-        return Err("Bundled offline models are read-only and cannot be deleted.".into());
-    }
-    let model_dir = get_models_dir(app)?;
-
-    let deleted = transcription_engine::delete_cached_model(&model_dir, model);
-    if deleted {
-        return Ok(());
-    }
-    let direct = model_dir.join(model);
-    if direct.is_file() {
-        fs::remove_file(&direct).map_err(|e| format!("Failed to delete model '{model}': {e}"))?;
-        return Ok(());
-    }
-    Err(format!(
-        "Failed to delete model '{model}' (model may not exist)"
-    ))
+    let model_dir = get_models_dir(app.clone())?;
+    let bundled_dir = get_bundled_models_dir(&app);
+    delete_model_from_dirs(model, &model_dir, bundled_dir.as_deref())
 }
 
 #[cfg(test)]

@@ -34,6 +34,7 @@ pub fn write_wav(path: &str, samples: &[i16]) -> Result<()> {
     for &sample in samples {
         writer.write_sample(sample).context("failed to write sample")?;
     }
+    writer.finalize().context("failed to finalize wav file")?;
     Ok(())
 }
 /// Number of samples per millisecond at 16 kHz.

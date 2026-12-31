@@ -608,7 +608,7 @@
       "openResolve": "Open DaVinci Resolve and go to:",
       "workspace": "Workspace (top menu)",
       "scripts": "Scripts",
-      "autosubs": "AutoSubs"
+      "autosubs": "DUBS"
     },
     "continue": "Get Started"
   },
@@ -639,7 +639,7 @@
         "connected": "Connected",
         "canGetAudio": "Ready to add subtitles.",
         "cantConnect": "Can't connect to timeline",
-        "openResolve": "Open Resolve, then run Workspace → Scripts → AutoSubs."
+        "openResolve": "Open Resolve, then run Workspace → Scripts → Utility → DUBS."
       }
     },
     "premiere": {

@@ -588,7 +588,7 @@
       "openResolve": "Abre DaVinci Resolve y ve a:",
       "workspace": "Workspace (menú superior)",
       "scripts": "Scripts",
-      "autosubs": "AutoSubs"
+      "autosubs": "DUBS"
     },
     "continue": "Empezar"
   },
@@ -619,7 +619,7 @@
         "connected": "Conectado",
         "canGetAudio": "Puedes obtener el audio de la línea de tiempo y añadirle subtítulos.",
         "cantConnect": "No se puede conectar a la línea de tiempo",
-        "openResolve": "Abre Resolve y ejecuta Workspace → Scripts → AutoSubs."
+        "openResolve": "Abre Resolve: Workspace → Scripts → Utility → DUBS."
       }
     },
     "premiere": {

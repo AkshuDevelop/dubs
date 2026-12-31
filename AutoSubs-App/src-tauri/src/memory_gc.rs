@@ -88,10 +88,25 @@ impl ModelCache {
         payload: Option<Box<dyn Any + Send>>,
         now: Instant,
     ) {
+        self.store_with(model_id, loaded_bytes_estimate, now, || payload);
+    }
+
+    /// Drops any previously cached model BEFORE invoking `build()` so peak
+    /// RAM/VRAM never holds Model A and Model B simultaneously.
+    pub fn store_with<F>(
+        &self,
+        model_id: String,
+        loaded_bytes_estimate: u64,
+        now: Instant,
+        build: F,
+    ) where
+        F: FnOnce() -> Option<Box<dyn Any + Send>>,
+    {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         // Drop old entry first so peak RAM/VRAM never holds two models simultaneously.
         let _old = guard.entry.take();
         drop(_old);
+        let payload = build();
         guard.entry = Some(CachedModelEntry {
             model_id,
             loaded_bytes_estimate,
@@ -155,6 +170,26 @@ impl ModelCache {
             None => (None, 0, guard.idle_timeout),
         }
     }
+}
+
+/// Spawns the background Tokio `MemoryWatchdog` task checking every `tick`.
+pub fn spawn_memory_watchdog_with_interval(
+    cache: ModelCache,
+    tick: Duration,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(tick);
+        loop {
+            interval.tick().await;
+            if let Some((model_id, bytes)) = cache.evict_if_idle(Instant::now()) {
+                tracing::info!(
+                    "MemoryWatchdog: evicted idle model '{}' (~{} MB)",
+                    model_id,
+                    bytes / (1024 * 1024)
+                );
+            }
+        }
+    })
 }
 
 /// Spawns the background Tokio `MemoryWatchdog` task checking every 30s.

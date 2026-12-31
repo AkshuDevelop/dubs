@@ -5,6 +5,26 @@ All notable changes to DUBS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2027-01-01
+
+Hardening and bug-fix release adding a 9-layer end-to-end verification suite, fixing embedded frontend loading on Linux release builds, polishing TinyASR transcription output, and updating model presentation and theming.
+
+### Added
+
+- **9-layer E2E hardening suite**: Added automated tests across audio ingestion (`e2e_audio.rs`), ASR engines and C++ FFI safety (`e2e_engines.rs`), storage migration and mock-HTTP downloads (`e2e_storage.rs`), RAM/VRAM and disk GC concurrency (`e2e_gc.rs`), DaVinci Resolve Free/Studio Lua bridge and timecode matrix (`e2e_resolve_bridge.lua`), and frontend invariants (`e2e_frontend.test.ts`).
+- **CI E2E coverage**: Updated `.github/workflows/frontend-tests.yml` to run full workspace Rust E2E tests (with `ffmpeg`, `espeak-ng`, and `luajit`), `e2e_resolve_bridge.lua`, Lua bytecode checks, Arch packaging syntax checks, frontend tests, and `build:web`.
+- **Dark mode default & theme toggle**: Set dark mode as the default theme in `App.tsx` with a Sun/Moon toggle in `settings-actions.tsx`.
+
+### Changed
+
+- **Model naming & recommended sorting**: Updated `models.ts` to fall back cleanly to `models.json` `info.displayName` / `info.bestFor` metadata and rank `recommended` models by `accuracy * 0.6 + speed * 0.4`.
+- **Resolve launch hints across all 8 locales**: Updated `gettingStarted.resolveNote.autosubs` and `titlebar.resolve.tooltip.openResolve` across `de`, `en`, `es`, `fr`, `ja`, `ko`, `ru`, and `zh` to reference `Workspace → Scripts → Utility → DUBS`.
+
+### Fixed
+
+- **Black-screen release build fix (`custom-protocol`)**: Explicitly enabled `custom-protocol` in `.github/workflows/package.yml` (`--features "linux custom-protocol"` and `--features "windows custom-protocol"`) alongside `packaging/arch/PKGBUILD` so release binaries always serve the embedded frontend bundle.
+- **TinyASR nested snapshot & word-spacing fixes**: Fixed nested Hugging Face snapshot lookup, multi-pack disambiguation, and leading-space word boundaries in `tinyasr.rs` and `transcribe_cpp.rs` so recognized words are properly spaced instead of concatenated.
+
 ## [1.0.0] - 2027-01-01
 
 Initial Linux-first release of **DUBS** — a fast, lightweight, Zero Whisper subtitle tool for DaVinci Resolve Free and Studio, forked from [tmoroney/auto-subs](https://github.com/tmoroney/auto-subs).

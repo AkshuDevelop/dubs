@@ -138,7 +138,7 @@ fn on_new_segment(_index: usize, segment: &Segment, stage: SegmentStage) {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    whisper_rs::install_logging_hooks();
+    transcription_engine::install_logging_hooks();
 
     let args = parse_args()?;
 

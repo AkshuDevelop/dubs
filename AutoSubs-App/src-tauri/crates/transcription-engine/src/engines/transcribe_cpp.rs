@@ -76,20 +76,33 @@ fn i16_to_f32(samples: &[i16]) -> Vec<f32> {
     samples.iter().map(|&s| s as f32 * SCALE).collect()
 }
 
-/// Locate the `.gguf` file from either a direct file path or a model directory.
+/// Recursively collects `.gguf` files under `dir`.
+fn collect_gguf_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            collect_gguf_files(&p, out);
+        } else if p
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("gguf"))
+        {
+            out.push(p);
+        }
+    }
+}
+
+/// Locate the `.gguf` file from either a direct file path or a model directory
+/// (including nested Hugging Face snapshot subdirectories).
 fn resolve_gguf_path(model_path: &Path) -> Result<PathBuf> {
     if model_path.is_file() {
         return Ok(model_path.to_path_buf());
     }
     if model_path.is_dir() {
-        let mut entries: Vec<PathBuf> = std::fs::read_dir(model_path)?
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("gguf"))
-            })
-            .collect();
+        let mut entries = Vec::new();
+        collect_gguf_files(model_path, &mut entries);
         entries.sort();
         if let Some(first) = entries.into_iter().next() {
             return Ok(first);
@@ -103,7 +116,7 @@ fn resolve_gguf_path(model_path: &Path) -> Result<PathBuf> {
 
 /// Loads a GGUF model with GPU-to-CPU fallback resilience.
 /// Returns `(model, fell_back_to_cpu_message)`.
-fn load_model_resilient(
+pub fn load_model_resilient(
     gguf_path: &Path,
     use_gpu: bool,
 ) -> Result<(Model, Option<String>)> {
@@ -234,18 +247,39 @@ pub async fn transcribe_cpp(
 
         let base = seg.start + offset_sec;
         let words = if caps.has_native_timestamps && !transcript.words.is_empty() {
-            let mapped: Vec<WordTimestamp> = transcript
-                .words
-                .iter()
-                .filter(|w| !w.text.trim().is_empty())
-                .map(|w| WordTimestamp {
-                    text: w.text.trim().to_string(),
-                    start: base + (w.t0_ms as f64 / 1000.0),
-                    end: base + (w.t1_ms as f64 / 1000.0),
+            let mut mapped: Vec<WordTimestamp> = Vec::with_capacity(transcript.words.len());
+            for w in &transcript.words {
+                let trimmed = w.text.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                // `formatting.rs` treats a leading space as the word boundary;
+                // preserve spaces between words unless the token already had none
+                // and is pure punctuation attached to the previous word.
+                let is_leading_punct = trimmed.len() == 1
+                    && matches!(
+                        trimmed.chars().next(),
+                        Some('.' | ',' | '!' | '?' | ';' | ':' | ')')
+                    );
+                let text = if !mapped.is_empty() && !is_leading_punct {
+                    format!(" {trimmed}")
+                } else {
+                    trimmed.to_string()
+                };
+                let start = base + (w.t0_ms.max(0) as f64 / 1000.0);
+                let end = (base + (w.t1_ms.max(0) as f64 / 1000.0)).max(start);
+                mapped.push(WordTimestamp {
+                    text,
+                    start,
+                    end,
                     probability: None,
-                })
-                .collect();
-            if mapped.is_empty() { None } else { Some(mapped) }
+                });
+            }
+            if mapped.is_empty() || mapped.iter().all(|w| w.end <= w.start) {
+                None
+            } else {
+                Some(mapped)
+            }
         } else {
             // Non-timestamp models leave `words: None` so `engine.rs` routes
             // them through Silero VAD + MMS Forced Alignment.

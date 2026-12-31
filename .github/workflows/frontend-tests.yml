@@ -33,12 +33,13 @@ jobs:
       - name: Validate Arch Linux packaging scripts
         run: bash -n packaging/arch/PKGBUILD packaging/arch/dubs-launcher packaging/arch/dubs.install
 
-      - name: Verify DaVinci Resolve Lua modules
+      - name: Verify DaVinci Resolve Lua modules & E2E bridge
         run: |
           sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends luajit
           for f in AutoSubs-App/src-tauri/resources/modules/*.lua; do
             luajit -bl "$f" /dev/null
           done
+          luajit AutoSubs-App/tests/e2e_resolve_bridge.lua
 
   rust-tests:
     name: Rust Check & Workspace Tests (Linux CPU)
@@ -51,7 +52,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            libssl-dev pkg-config cmake clang libvulkan-dev ffmpeg
+            libssl-dev pkg-config cmake clang libvulkan-dev ffmpeg espeak-ng luajit
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -65,6 +66,6 @@ jobs:
         working-directory: AutoSubs-App/src-tauri
         run: cargo check --no-default-features --features linux-cpu
 
-      - name: Cargo test workspace (linux-cpu)
+      - name: Cargo test workspace (linux-cpu, including E2E suites)
         working-directory: AutoSubs-App/src-tauri
-        run: cargo test --workspace --no-default-features --features linux-cpu --lib --bins
+        run: cargo test --workspace --no-default-features --features linux-cpu

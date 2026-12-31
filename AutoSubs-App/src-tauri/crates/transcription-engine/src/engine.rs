@@ -406,6 +406,83 @@ pub struct TranscribeOutput {
     pub translation_error: Option<String>,
 }
 
+/// Process-wide lock ensuring overlapping `Engine::transcribe_audio` runs are
+/// rejected cleanly rather than racing on shared cancellation state or OOMing.
+static ACTIVE_RUN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Guarantees that every non-empty segment carries valid, monotonic,
+/// space-delimited word timestamps even when the engine does not emit native
+/// timings and the optional MMS forced aligner is absent or fails.
+///
+/// Valid existing word lists are left untouched. Missing, empty, or degenerate
+/// (all `end <= start`, e.g. `0.0 -> 0.0`) word lists are replaced with
+/// character-weighted proportional timings across `[seg.start, seg.end]`.
+/// When `seg.end <= seg.start`, a small duration derived from word count
+/// (`0.25s` per word, floored at `0.1s`) is assigned so words never collapse
+/// to `0.0 -> 0.0`.
+pub fn ensure_proportional_word_timings(segments: &mut [Segment]) {
+    const FALLBACK_SEC_PER_WORD: f64 = 0.25;
+    const MIN_SEG_DURATION: f64 = 0.1;
+
+    for seg in segments.iter_mut() {
+        let text = seg.text.trim();
+        if text.is_empty() {
+            continue;
+        }
+        let has_valid_words = seg
+            .words
+            .as_deref()
+            .is_some_and(|ws| !ws.is_empty() && ws.iter().any(|w| w.end > w.start));
+        if has_valid_words {
+            continue;
+        }
+
+        let tokens: Vec<&str> = text.split_whitespace().collect();
+        if tokens.is_empty() {
+            continue;
+        }
+
+        if !seg.start.is_finite() || seg.start < 0.0 {
+            seg.start = 0.0;
+        }
+        if !seg.end.is_finite() || seg.end <= seg.start {
+            let dur = (tokens.len() as f64 * FALLBACK_SEC_PER_WORD).max(MIN_SEG_DURATION);
+            seg.end = seg.start + dur;
+        }
+
+        let total_dur = seg.end - seg.start;
+        let weights: Vec<f64> = tokens
+            .iter()
+            .map(|t| t.chars().count().max(1) as f64)
+            .collect();
+        let total_weight: f64 = weights.iter().sum();
+
+        let mut words = Vec::with_capacity(tokens.len());
+        let mut cursor = seg.start;
+        for (i, (tok, w)) in tokens.iter().zip(weights.iter()).enumerate() {
+            let start = cursor;
+            let end = if i + 1 == tokens.len() {
+                seg.end
+            } else {
+                (start + total_dur * (*w / total_weight)).clamp(start, seg.end)
+            };
+            let word_text = if i == 0 {
+                (*tok).to_string()
+            } else {
+                format!(" {tok}")
+            };
+            words.push(crate::types::WordTimestamp {
+                text: word_text,
+                start,
+                end,
+                probability: None,
+            });
+            cursor = end;
+        }
+        seg.words = Some(words);
+    }
+}
+
 pub struct Engine {
     cfg: EngineConfig,
     models: crate::model_manager::ModelManager,
@@ -490,6 +567,15 @@ impl Engine {
         Ok(cfg)
     }
 
+    /// Acquires the process-wide transcription run lock without waiting.
+    /// Overlapping runs return an error immediately so they cannot race on
+    /// shared cancellation state or exhaust RAM/VRAM.
+    pub fn try_acquire_run_lock() -> eyre::Result<tokio::sync::MutexGuard<'static, ()>> {
+        ACTIVE_RUN
+            .try_lock()
+            .map_err(|_| eyre::eyre!("Transcription already in progress"))
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub async fn transcribe_audio(
         &mut self,
@@ -502,6 +588,7 @@ impl Engine {
         content_formatting: Option<ContentFormatting>,
         cb: Option<Callbacks>,
     ) -> eyre::Result<TranscribeOutput> {
+        let _run_guard = Self::try_acquire_run_lock()?;
         let cb = cb.unwrap_or_default();
         if !std::path::PathBuf::from(audio_path).exists() {
             eyre::bail!("audio file doesn't exist")
@@ -725,10 +812,14 @@ impl Engine {
         // Choose effective language: detected if present, otherwise the user-provided from_lang
         let effective_lang: &str = detected_lang.as_deref().unwrap_or(&from_lang);
 
-        let has_native_word_timestamps = matches!(
-            engine_kind,
-            ModelEngine::Parakeet | ModelEngine::SenseVoice
-        );
+        let has_native_word_timestamps = match engine_kind {
+            ModelEngine::TinyAsr | ModelEngine::Parakeet | ModelEngine::SenseVoice => true,
+            ModelEngine::TranscribeCpp => {
+                crate::engines::transcribe_cpp::model_capabilities(&options.model)
+                    .has_native_timestamps
+            }
+            _ => false,
+        };
 
         if enable_forced_alignment && translate_to.is_none() && !has_native_word_timestamps {
             if alignment_cancellation
@@ -793,6 +884,11 @@ impl Engine {
         {
             snap_timestamps_to_vad(&mut segments, &vad_intervals, &VadSnapConfig::default());
         }
+
+        // Ensure non-empty segments never emit missing or degenerate 0.0 -> 0.0
+        // word timestamps when the optional MMS aligner is absent, disabled, or
+        // fails for a segment.
+        ensure_proportional_word_timings(&mut segments);
 
         // Determine the final output language of the transcript.
         // - Native translation (Whisper→en or Canary→supported) => the target

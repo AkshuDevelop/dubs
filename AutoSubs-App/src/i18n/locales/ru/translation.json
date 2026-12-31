@@ -604,7 +604,7 @@
       "openResolve": "Откройте DaVinci Resolve и перейдите в:",
       "workspace": "Workspace (верхнее меню)",
       "scripts": "Scripts",
-      "autosubs": "AutoSubs"
+      "autosubs": "DUBS"
     },
     "continue": "Начать"
   },
@@ -635,7 +635,7 @@
         "connected": "Подключено",
         "canGetAudio": "Можно добавлять субтитры.",
         "cantConnect": "Не удаётся подключиться к таймлайну",
-        "openResolve": "Откройте Resolve и запустите Workspace → Scripts → AutoSubs."
+        "openResolve": "Откройте Resolve: Workspace → Scripts → Utility → DUBS."
       }
     },
     "premiere": {

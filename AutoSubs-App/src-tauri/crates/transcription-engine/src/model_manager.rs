@@ -24,6 +24,51 @@ const STALL_TIMEOUT_SECS: u64 = 90;
 // Global download state to ensure only one download runs at a time
 static ACTIVE_DOWNLOAD: Lazy<Mutex<Option<Arc<CancellationToken>>>> = Lazy::new(|| Mutex::new(None));
 
+/// RAII guard that clears `ACTIVE_DOWNLOAD` on drop when it still holds the
+/// same token, ensuring errors, cancellations, and panics release the slot.
+pub struct DownloadSlotGuard {
+    token: Arc<CancellationToken>,
+}
+
+impl DownloadSlotGuard {
+    pub fn token(&self) -> &Arc<CancellationToken> {
+        &self.token
+    }
+}
+
+impl Drop for DownloadSlotGuard {
+    fn drop(&mut self) {
+        let mut slot = ACTIVE_DOWNLOAD.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(current) = slot.as_ref() {
+            if Arc::ptr_eq(current, &self.token) {
+                slot.take();
+            }
+        }
+    }
+}
+
+/// Returns `true` if a download currently holds the global download slot.
+pub fn is_download_active() -> bool {
+    ACTIVE_DOWNLOAD
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some()
+}
+
+/// Acquires the global download slot, cancelling any prior active download.
+pub fn acquire_download_slot() -> DownloadSlotGuard {
+    let old_token = ACTIVE_DOWNLOAD
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take();
+    if let Some(old_token) = old_token {
+        old_token.cancel();
+    }
+    let new_token = Arc::new(CancellationToken::new());
+    *ACTIVE_DOWNLOAD.lock().unwrap_or_else(|e| e.into_inner()) = Some(new_token.clone());
+    DownloadSlotGuard { token: new_token }
+}
+
 // Lightweight async progress adapter for hf-hub. It only records byte counters into
 // shared atomics; the actual percentage callback + cancellation handling happens on
 // the polling side, which is free to hold borrowed closures.
@@ -919,21 +964,14 @@ impl ModelManager {
     }
 
     /// Setup for a new download: cancel previous download and create new token.
-    fn setup_new_download(&self) -> Result<Arc<CancellationToken>> {
-        // Take the previous token and release the lock immediately — we must not hold a
-        // std::sync::MutexGuard across any blocking work.
-        let old_token = ACTIVE_DOWNLOAD.lock().unwrap().take();
-
-        // Cancel and cleanup previous download if it exists
-        if let Some(old_token) = old_token {
-            old_token.cancel();
+    /// Returns an RAII guard that releases `ACTIVE_DOWNLOAD` when dropped.
+    fn setup_new_download(&self) -> Result<DownloadSlotGuard> {
+        let had_previous = is_download_active();
+        let guard = acquire_download_slot();
+        if had_previous {
             self.cleanup_stale_locks().ok();
         }
-
-        // Create new token for this download
-        let new_token = Arc::new(CancellationToken::new());
-        *ACTIVE_DOWNLOAD.lock().unwrap() = Some(new_token.clone());
-        Ok(new_token)
+        Ok(guard)
     }
 
     /// Downloads a model file from HuggingFace Hub with caching and progress support.
@@ -952,8 +990,10 @@ impl ModelManager {
         scale: f32,
         label: &str,
     ) -> Result<PathBuf> {
-        // Setup: Cancel old download, create new token, cleanup partial files
-        let cancel_token = self.setup_new_download()?;
+        // Setup: Cancel old download, create new token, cleanup partial files.
+        // Guard releases ACTIVE_DOWNLOAD on every exit path (ok, err, cancel, panic).
+        let slot_guard = self.setup_new_download()?;
+        let cancel_token = slot_guard.token();
         
         // Early cancellation
         if let Some(is_cancelled) = is_cancelled {
@@ -1336,17 +1376,31 @@ fn remove_snapshot_file_and_blob(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Download a model with cancellation and progress, failing after
-/// `STALL_TIMEOUT_SECS` without data (a stalled connection otherwise hangs
-/// forever: reqwest has no read timeout), and reports `(bytes_done, total)`.
-async fn download_to_with(
+/// Download a model with optional byte-length and SHA-256 verification,
+/// cancellation, and progress. Stages into a `.part` temp file, removes the
+/// `.part` file on any error/mismatch/cancel, and atomically renames into
+/// `dest_path` on success. Returns the lowercase hex SHA-256 digest of the
+/// downloaded payload.
+///
+/// Note: intentionally does not grab `ACTIVE_DOWNLOAD` so concurrent callers
+/// racing to populate the same cache path each own an isolated `.part` tempfile
+/// and publish via `persist_noclobber`. Single-flight cancellation is managed
+/// by `ensure_hub_model` via `DownloadSlotGuard`.
+pub async fn download_to_with_sha256(
     dest_path: &Path,
     url: &str,
+    expected_len: Option<u64>,
+    expected_sha256: Option<&str>,
     is_cancelled: Option<&(dyn Fn() -> bool + Send + Sync)>,
     mut on_progress: impl FnMut(u64, Option<u64>),
-) -> Result<()> {
+) -> Result<String> {
     use futures::StreamExt;
+    use sha2::{Digest, Sha256};
     use std::io::{ErrorKind, Write};
+
+    if is_cancelled.is_some_and(|f| f()) {
+        bail!("Model download cancelled");
+    }
 
     let parent = dest_path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     fs::create_dir_all(parent).context("Failed to create model directory")?;
@@ -1369,17 +1423,22 @@ async fn download_to_with(
         .tempfile_in(parent)
         .context("Failed to create temp download file")?;
     let total = resp.content_length();
-    let mut done = 0;
+    let mut done = 0u64;
+    let mut hasher = Sha256::new();
     let mut stream = resp.bytes_stream();
     let mut tick = tokio::time::interval(std::time::Duration::from_millis(250));
     let mut last_data = Instant::now();
     loop {
+        if is_cancelled.is_some_and(|f| f()) {
+            bail!("Model download cancelled");
+        }
         // StreamExt::next is cancel-safe when polled against the ticker.
         tokio::select! {
             chunk = stream.next() => {
                 let Some(chunk) = chunk else { break };
                 let chunk = chunk.context("Failed to read response chunk")?;
                 staged.write_all(&chunk).context("Failed to write file")?;
+                hasher.update(&chunk);
                 done += chunk.len() as u64;
                 last_data = Instant::now();
                 on_progress(done, total);
@@ -1402,6 +1461,37 @@ async fn download_to_with(
     if is_cancelled.is_some_and(|f| f()) {
         bail!("Model download cancelled");
     }
+    if let Some(content_len) = total {
+        if done != content_len {
+            bail!(
+                "Incomplete download for '{}': received {} of {} bytes",
+                url,
+                done,
+                content_len
+            );
+        }
+    }
+    if let Some(want_len) = expected_len {
+        if done != want_len {
+            bail!(
+                "Byte length mismatch for '{}': expected {} bytes, got {} bytes",
+                dest_path.display(),
+                want_len,
+                done
+            );
+        }
+    }
+    let digest = format!("{:x}", hasher.finalize());
+    if let Some(want_sha) = expected_sha256 {
+        if !digest.eq_ignore_ascii_case(want_sha.trim()) {
+            bail!(
+                "SHA-256 mismatch for '{}': expected {}, got {}",
+                dest_path.display(),
+                want_sha.trim().to_ascii_lowercase(),
+                digest
+            );
+        }
+    }
     validate_model_blob(staged.path(), dest_path)
         .with_context(|| format!("Model validation failed for {}", dest_path.display()))?;
     staged.as_file().sync_all().context("Failed to sync download file")?;
@@ -1418,11 +1508,25 @@ async fn download_to_with(
         result => result,
     };
     match published {
-        Ok(_) => Ok(()),
-        Err(_) if validate_model_file(dest_path).is_ok() => Ok(()),
+        Ok(_) => Ok(digest),
+        Err(_) if validate_model_file(dest_path).is_ok() => Ok(digest),
         Err(err) => Err(err.error)
             .with_context(|| format!("Failed to finalize download to {}", dest_path.display())),
     }
+}
+
+/// Download a model with cancellation and progress, failing after
+/// `STALL_TIMEOUT_SECS` without data (a stalled connection otherwise hangs
+/// forever: reqwest has no read timeout), and reports `(bytes_done, total)`.
+pub async fn download_to_with(
+    dest_path: &Path,
+    url: &str,
+    is_cancelled: Option<&(dyn Fn() -> bool + Send + Sync)>,
+    on_progress: impl FnMut(u64, Option<u64>),
+) -> Result<()> {
+    download_to_with_sha256(dest_path, url, None, None, is_cancelled, on_progress)
+        .await
+        .map(|_| ())
 }
 
 /// Cache location of the Sortformer diarization model; see `ModelManager::sortformer_layout`.

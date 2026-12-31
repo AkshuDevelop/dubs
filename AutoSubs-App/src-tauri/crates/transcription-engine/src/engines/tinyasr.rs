@@ -237,16 +237,26 @@ pub fn transcribe_tinyasr_from_bytes(
         if text.trim().is_empty() {
             continue;
         }
-        let words: Vec<WordTimestamp> = piece
-            .iter()
-            .filter(|w| !w.text.trim().is_empty())
-            .map(|w| WordTimestamp {
-                text: w.text.trim().to_string(),
+        let mut words: Vec<WordTimestamp> = Vec::with_capacity(piece.len());
+        for w in &piece {
+            let trimmed = w.text.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            // `formatting.rs` treats a leading space as the word boundary;
+            // tokens without one are merged into the previous word.
+            let text = if !words.is_empty() && !w.join {
+                format!(" {trimmed}")
+            } else {
+                trimmed.to_string()
+            };
+            words.push(WordTimestamp {
+                text,
                 start: time_base_sec + offset_sec + w.start as f64,
                 end: time_base_sec + offset_sec + w.end as f64,
                 probability: None,
-            })
-            .collect();
+            });
+        }
         let start = words.first().map(|w| w.start).unwrap_or(time_base_sec + offset_sec);
         let end = words.last().map(|w| w.end).unwrap_or(start);
         segments.push(Segment {
@@ -261,18 +271,107 @@ pub fn transcribe_tinyasr_from_bytes(
     Ok((segments, Some(chosen_lang)))
 }
 
-/// Resolves `silero_vad.onnx.gz` and `tinylid.bin.gz` alongside `model_path` or in
-/// a sibling bundled directory.
-fn find_companion_file(model_path: &Path, filename: &str) -> Option<std::path::PathBuf> {
-    if let Some(parent) = model_path.parent() {
-        let sibling = parent.join(filename);
-        if sibling.is_file() {
-            return Some(sibling);
+/// Recursively collects files matching any of `suffixes` (case-insensitive) under `dir`.
+fn collect_files_with_suffix(dir: &Path, suffixes: &[&str], out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            collect_files_with_suffix(&p, suffixes, out);
+        } else if p.is_file() {
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_ascii_lowercase())
+                .unwrap_or_default();
+            if suffixes.iter().any(|s| name.ends_with(s)) {
+                out.push(p);
+            }
         }
-        let uncompressed = filename.trim_end_matches(".gz");
-        let sibling_raw = parent.join(uncompressed);
-        if sibling_raw.is_file() {
-            return Some(sibling_raw);
+    }
+}
+
+/// Resolves the requested TinyASR `.tzf.gz` / `.tzf` model file from either a
+/// direct file path, a flat directory (e.g. `bundled-models/`), or a nested
+/// Hugging Face snapshot directory (`snapshots/<rev>/models/<pack>.tzf.gz`).
+///
+/// All 38 TinyASR packs share the `TelegramMessenger/TinyASR` repo, so multiple
+/// packs can live in the same snapshot folder. Matching the requested pack name
+/// guarantees we never load the wrong language pack.
+fn resolve_tinyasr_file(model_path: &Path, model_id: &str) -> Result<std::path::PathBuf> {
+    if model_path.is_file() {
+        return Ok(model_path.to_path_buf());
+    }
+    if !model_path.is_dir() {
+        return Err(eyre!("TinyASR model path does not exist: {}", model_path.display()));
+    }
+
+    let mut found = Vec::new();
+    collect_files_with_suffix(model_path, &[".tzf.gz", ".tzf"], &mut found);
+    found.sort();
+
+    if found.is_empty() {
+        return Err(eyre!(
+            "No .tzf.gz model file found in {}",
+            model_path.display()
+        ));
+    }
+
+    let pack = model_id
+        .strip_prefix("tinyasr:")
+        .unwrap_or(model_id)
+        .trim()
+        .to_ascii_lowercase();
+
+    if !pack.is_empty() {
+        let want_gz = format!("{pack}.tzf.gz");
+        let want_raw = format!("{pack}.tzf");
+        if let Some(exact) = found.iter().find(|p| {
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_ascii_lowercase())
+                .unwrap_or_default();
+            name == want_gz || name == want_raw
+        }) {
+            return Ok(exact.clone());
+        }
+        if found.len() > 1 {
+            return Err(eyre!(
+                "Requested TinyASR pack '{pack}.tzf.gz' not found in {} (found {} other pack(s))",
+                model_path.display(),
+                found.len()
+            ));
+        }
+    }
+
+    Ok(found.into_iter().next().unwrap())
+}
+
+/// Resolves `silero_vad.onnx.gz` and `tinylid.bin.gz` alongside `model_path`,
+/// inside `root_dir`, or inside `root_dir/models/`.
+fn find_companion_file(
+    asr_file: &Path,
+    root_dir: &Path,
+    filename: &str,
+) -> Option<std::path::PathBuf> {
+    let uncompressed = filename.trim_end_matches(".gz");
+    let mut search_dirs = Vec::new();
+    if let Some(parent) = asr_file.parent() {
+        search_dirs.push(parent.to_path_buf());
+    }
+    if root_dir.is_dir() {
+        search_dirs.push(root_dir.to_path_buf());
+        search_dirs.push(root_dir.join("models"));
+    }
+    for dir in search_dirs {
+        let gz = dir.join(filename);
+        if gz.is_file() {
+            return Some(gz);
+        }
+        let raw = dir.join(uncompressed);
+        if raw.is_file() {
+            return Some(raw);
         }
     }
     None
@@ -292,24 +391,11 @@ pub async fn transcribe_tinyasr(
         cb(0, ProgressType::Analyze, "progressSteps.analyze.loading");
     }
 
-    let asr_file = if model_path.is_dir() {
-        // Pick the first `.tzf.gz` or `.tzf` inside the directory.
-        fs::read_dir(model_path)
-            .with_context(|| format!("Failed to read TinyASR dir {}", model_path.display()))?
-            .flatten()
-            .map(|e| e.path())
-            .find(|p| {
-                let s = p.to_string_lossy().to_ascii_lowercase();
-                s.ends_with(".tzf.gz") || s.ends_with(".tzf")
-            })
-            .ok_or_else(|| eyre!("No .tzf.gz model file found in {}", model_path.display()))?
-    } else {
-        model_path.to_path_buf()
-    };
+    let asr_file = resolve_tinyasr_file(model_path, &options.model)?;
 
-    let vad_file = find_companion_file(&asr_file, "silero_vad.onnx.gz")
+    let vad_file = find_companion_file(&asr_file, model_path, "silero_vad.onnx.gz")
         .ok_or_else(|| eyre!("Missing companion silero_vad.onnx.gz next to {}", asr_file.display()))?;
-    let lid_file = find_companion_file(&asr_file, "tinylid.bin.gz");
+    let lid_file = find_companion_file(&asr_file, model_path, "tinylid.bin.gz");
 
     let asr_bytes = read_maybe_gz(&asr_file)?;
     let vad_bytes = read_maybe_gz(&vad_file)?;
@@ -360,4 +446,62 @@ pub async fn transcribe_tinyasr(
     }
 
     Ok((all_segments, detected_lang))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_tinyasr_finds_nested_hf_snapshot_and_matches_pack() {
+        let tmp = tempfile::tempdir().unwrap();
+        let snap = tmp.path().join("snapshots").join("0b8ad96c");
+        let models_dir = snap.join("models");
+        fs::create_dir_all(&models_dir).unwrap();
+        let en = models_dir.join("en-es-it-pt.tzf.gz");
+        let hi = models_dir.join("hi-mr-ur.tzf.gz");
+        let vad = models_dir.join("silero_vad.onnx.gz");
+        let lid = models_dir.join("tinylid.bin.gz");
+        fs::write(&en, b"en").unwrap();
+        fs::write(&hi, b"hi").unwrap();
+        fs::write(&vad, b"vad").unwrap();
+        fs::write(&lid, b"lid").unwrap();
+
+        assert_eq!(
+            resolve_tinyasr_file(&snap, "tinyasr:en-es-it-pt").unwrap(),
+            en
+        );
+        assert_eq!(
+            resolve_tinyasr_file(&snap, "tinyasr:hi-mr-ur").unwrap(),
+            hi
+        );
+        assert!(resolve_tinyasr_file(&snap, "tinyasr:ja").is_err());
+
+        assert_eq!(
+            find_companion_file(&en, &snap, "silero_vad.onnx.gz"),
+            Some(vad)
+        );
+        assert_eq!(
+            find_companion_file(&en, &snap, "tinylid.bin.gz"),
+            Some(lid)
+        );
+    }
+
+    #[test]
+    fn resolve_tinyasr_supports_flat_bundled_dir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let en = tmp.path().join("en-es-it-pt.tzf.gz");
+        let vad = tmp.path().join("silero_vad.onnx.gz");
+        fs::write(&en, b"en").unwrap();
+        fs::write(&vad, b"vad").unwrap();
+
+        assert_eq!(
+            resolve_tinyasr_file(tmp.path(), "tinyasr:en-es-it-pt").unwrap(),
+            en
+        );
+        assert_eq!(
+            find_companion_file(&en, tmp.path(), "silero_vad.onnx.gz"),
+            Some(vad)
+        );
+    }
 }

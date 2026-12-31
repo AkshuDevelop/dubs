@@ -195,6 +195,104 @@ pub fn build_args(
     args
 }
 
+/// Actionable error message when `ffmpeg` cannot be found on the system.
+pub fn missing_ffmpeg_message() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        "ffmpeg is not installed or not found in PATH. Install it with your package manager (e.g. Arch: `sudo pacman -S ffmpeg`, Debian/Ubuntu: `sudo apt install ffmpeg`, Fedora: `sudo dnf install ffmpeg`).".to_string()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "ffmpeg is not installed or not found in PATH. Install it via Homebrew (`brew install ffmpeg`) and try again.".to_string()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        "ffmpeg is not installed or not found in PATH. Reinstall the app or install ffmpeg and add it to your PATH.".to_string()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        "ffmpeg is not installed or not found in PATH. Please install ffmpeg and try again.".to_string()
+    }
+}
+
+fn ffmpeg_spawn_error(err: std::io::Error) -> eyre::Report {
+    if err.kind() == std::io::ErrorKind::NotFound {
+        eyre::eyre!("{}", missing_ffmpeg_message())
+    } else {
+        eyre::eyre!("failed to run ffmpeg: {}", err)
+    }
+}
+
+fn is_no_audio_stream_error(stderr: &str) -> bool {
+    stderr.contains("Output file does not contain any stream")
+        || stderr.contains("matches no streams")
+        || stderr.contains("does not contain any stream")
+}
+
+/// Inspect a RIFF/WAVE file's `data` chunk length without loading PCM into memory.
+///
+/// Checking `file_len <= 44` misses empty WAV files produced by FFmpeg, which
+/// include a `LIST/INFO` encoder chunk and are typically 78 bytes with 0 audio samples.
+pub fn wav_data_bytes(path: &std::path::Path) -> Result<u64> {
+    use std::io::{Read, Seek, SeekFrom};
+
+    let mut file = fs::File::open(path)?;
+    let file_len = file.metadata()?.len();
+    if file_len < 12 {
+        bail!("invalid WAV file ({} bytes): {}", file_len, path.display());
+    }
+
+    let mut header = [0u8; 12];
+    file.read_exact(&mut header)?;
+    if &header[0..4] != b"RIFF" || &header[8..12] != b"WAVE" {
+        bail!("file is not a valid RIFF/WAVE file: {}", path.display());
+    }
+
+    let mut pos: u64 = 12;
+    while pos + 8 <= file_len {
+        file.seek(SeekFrom::Start(pos))?;
+        let mut chunk_hdr = [0u8; 8];
+        file.read_exact(&mut chunk_hdr)?;
+        let chunk_id = &chunk_hdr[0..4];
+        let chunk_size = u32::from_le_bytes([
+            chunk_hdr[4],
+            chunk_hdr[5],
+            chunk_hdr[6],
+            chunk_hdr[7],
+        ]) as u64;
+        let payload_start = pos + 8;
+
+        if chunk_id == b"data" {
+            // Streaming/unknown size sentinel: fall back to remaining bytes.
+            if chunk_size == u32::MAX as u64 {
+                return Ok(file_len.saturating_sub(payload_start));
+            }
+            return Ok(chunk_size.min(file_len.saturating_sub(payload_start)));
+        }
+
+        // RIFF chunks are padded to an even byte boundary.
+        let padded = chunk_size.saturating_add(chunk_size & 1);
+        pos = match payload_start.checked_add(padded) {
+            Some(next) => next,
+            None => break,
+        };
+    }
+
+    bail!("WAV file is missing a data chunk: {}", path.display())
+}
+
+async fn run_ffmpeg_program(
+    program: &str,
+    args: &[String],
+) -> Result<(bool, Option<i32>, Vec<u8>, Vec<u8>)> {
+    let sys = TokioCommand::new(program)
+        .args(args)
+        .output()
+        .await
+        .map_err(ffmpeg_spawn_error)?;
+    Ok((sys.status.success(), sys.status.code(), sys.stdout, sys.stderr))
+}
+
 pub async fn run_ffmpeg<R: Runtime>(
     app: &AppHandle<R>,
     args: &[String],
@@ -206,22 +304,19 @@ pub async fn run_ffmpeg<R: Runtime>(
                 let stderr_str = String::from_utf8_lossy(&o.stderr);
                 if !o.status.success() && stderr_str.contains("shim file") {
                     tracing::warn!("ffmpeg sidecar shim error, falling back to system ffmpeg");
-                    let sys = TokioCommand::new("ffmpeg").args(args).output().await?;
-                    (sys.status.success(), sys.status.code(), sys.stdout, sys.stderr)
+                    run_ffmpeg_program("ffmpeg", args).await?
                 } else {
                     (o.status.success(), o.status.code(), o.stdout, o.stderr)
                 }
             }
             Err(_) => {
                 tracing::warn!("ffmpeg sidecar unavailable, falling back to system ffmpeg");
-                let sys = TokioCommand::new("ffmpeg").args(args).output().await?;
-                (sys.status.success(), sys.status.code(), sys.stdout, sys.stderr)
+                run_ffmpeg_program("ffmpeg", args).await?
             }
         },
         Err(e) => {
             tracing::warn!("ffmpeg sidecar init error: {}. Falling back to system ffmpeg", e);
-            let sys = TokioCommand::new("ffmpeg").args(args).output().await?;
-            (sys.status.success(), sys.status.code(), sys.stdout, sys.stderr)
+            run_ffmpeg_program("ffmpeg", args).await?
         }
     };
     Ok(result)
@@ -313,6 +408,12 @@ pub async fn normalize<R: Runtime>(
                         String::from_utf8_lossy(&retry_stderr)
                     );
                 }
+            } else if is_no_audio_stream_error(&stderr_str) {
+                bail!(
+                    "Input media contains no audio stream (exit code: {:?}).\nStderr: {}",
+                    code,
+                    stderr_str
+                );
             } else {
                 bail!(
                     "ffmpeg failed with exit code: {:?}\nStderr: {}",
@@ -326,10 +427,11 @@ pub async fn normalize<R: Runtime>(
             bail!("ffmpeg succeeded but output file was not created");
         }
 
-        let out_meta = fs::metadata(&output)?;
-        if out_meta.len() <= 44 {
+        let data_bytes = wav_data_bytes(&output)?;
+        if data_bytes == 0 {
+            let out_meta = fs::metadata(&output)?;
             bail!(
-                "ffmpeg produced an empty WAV file ({} bytes): {}",
+                "ffmpeg produced an empty WAV file ({} bytes, 0 audio bytes): {}",
                 out_meta.len(),
                 output.display()
             );
@@ -419,5 +521,91 @@ mod tests {
         let y_idx = args.iter().position(|s| s == "-y").unwrap();
         assert!(af_idx < threads_idx, "-af must come before user extras");
         assert!(threads_idx < y_idx, "extras must come before -y");
+    }
+
+    #[tokio::test]
+    async fn missing_ffmpeg_returns_actionable_install_error() {
+        let err = run_ffmpeg_program("definitely-missing-ffmpeg-bin-xyz", &[])
+            .await
+            .expect_err("missing ffmpeg must fail cleanly");
+        let msg = err.to_string();
+        assert!(msg.contains("ffmpeg is not installed"), "got: {msg}");
+        #[cfg(target_os = "linux")]
+        {
+            assert!(msg.contains("pacman -S ffmpeg"), "got: {msg}");
+            assert!(msg.contains("apt install ffmpeg"), "got: {msg}");
+            assert!(msg.contains("dnf install ffmpeg"), "got: {msg}");
+        }
+    }
+
+    #[test]
+    fn wav_data_bytes_detects_78_byte_empty_ffmpeg_wav() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("empty_with_list.wav");
+
+        // Build a 78-byte RIFF/WAVE matching ffmpeg's 0-sample output:
+        // RIFF(12) + fmt (24) + LIST/INFO (34) + data (8) = 78 bytes.
+        let mut buf = Vec::with_capacity(78);
+        buf.extend_from_slice(b"RIFF");
+        buf.extend_from_slice(&(70u32).to_le_bytes());
+        buf.extend_from_slice(b"WAVE");
+        buf.extend_from_slice(b"fmt ");
+        buf.extend_from_slice(&(16u32).to_le_bytes());
+        buf.extend_from_slice(&(1u16).to_le_bytes()); // PCM
+        buf.extend_from_slice(&(1u16).to_le_bytes()); // mono
+        buf.extend_from_slice(&(16000u32).to_le_bytes());
+        buf.extend_from_slice(&(32000u32).to_le_bytes());
+        buf.extend_from_slice(&(2u16).to_le_bytes());
+        buf.extend_from_slice(&(16u16).to_le_bytes());
+        buf.extend_from_slice(b"LIST");
+        buf.extend_from_slice(&(26u32).to_le_bytes());
+        buf.extend_from_slice(b"INFOISFT");
+        buf.extend_from_slice(&(14u32).to_le_bytes());
+        buf.extend_from_slice(b"Lavf61.0.100\0\0");
+        buf.extend_from_slice(b"data");
+        buf.extend_from_slice(&(0u32).to_le_bytes());
+        assert_eq!(buf.len(), 78);
+
+        fs::write(&path, &buf).unwrap();
+        assert_eq!(wav_data_bytes(&path).unwrap(), 0);
+    }
+
+    #[test]
+    fn wav_data_bytes_counts_real_pcm_payload_and_rejects_bad_headers() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("good.wav");
+        let mut buf = Vec::with_capacity(44 + 6400);
+        buf.extend_from_slice(b"RIFF");
+        buf.extend_from_slice(&(36u32 + 6400).to_le_bytes());
+        buf.extend_from_slice(b"WAVEfmt ");
+        buf.extend_from_slice(&(16u32).to_le_bytes());
+        buf.extend_from_slice(&(1u16).to_le_bytes());
+        buf.extend_from_slice(&(1u16).to_le_bytes());
+        buf.extend_from_slice(&(16000u32).to_le_bytes());
+        buf.extend_from_slice(&(32000u32).to_le_bytes());
+        buf.extend_from_slice(&(2u16).to_le_bytes());
+        buf.extend_from_slice(&(16u16).to_le_bytes());
+        buf.extend_from_slice(b"data");
+        buf.extend_from_slice(&(6400u32).to_le_bytes());
+        buf.resize(44 + 6400, 0);
+        fs::write(&good, &buf).unwrap();
+        assert_eq!(wav_data_bytes(&good).unwrap(), 6400);
+
+        let empty = dir.path().join("zero.wav");
+        fs::write(&empty, []).unwrap();
+        assert!(wav_data_bytes(&empty).is_err());
+
+        let garbage = dir.path().join("garbage.wav");
+        fs::write(&garbage, b"not a riff wave file at all").unwrap();
+        assert!(wav_data_bytes(&garbage).is_err());
+    }
+
+    #[test]
+    fn no_audio_stream_classifier_matches_ffmpeg_stderr() {
+        assert!(is_no_audio_stream_error(
+            "[out#0/wav @ 0x1] Output file does not contain any stream"
+        ));
+        assert!(is_no_audio_stream_error("Stream map '0:a' matches no streams."));
+        assert!(!is_no_audio_stream_error("Invalid data found when processing input"));
     }
 }

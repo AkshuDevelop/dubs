@@ -52,9 +52,9 @@ local REPLY_FILES
 local load_lua_file = rawget(_G, "AutoSubs_loadfile") or loadfile
 
 -- Load Resolve objects
-local projectManager = resolve:GetProjectManager()
-local project = projectManager:GetCurrentProject()
-local mediaPool = project:GetMediaPool()
+local projectManager = resolve and resolve:GetProjectManager() or nil
+local project = projectManager and projectManager:GetCurrentProject() or nil
+local mediaPool = project and project:GetMediaPool() or nil
 
 local CAPTION_TEMPLATE_VERSION = AutoSubs_require("caption_template_version")
 local caption_style = AutoSubs_require("caption_style")
@@ -63,7 +63,11 @@ local ANIMATED_CAPTION = caption_style.versioned_name(CAPTION_TEMPLATE_VERSION)
 local AUTOSUBS_BIN = caption_style.BIN_NAME
 local MEDIA_POOL_UNAVAILABLE = "Resolve media pool is not available"
 local defaultTemplateImportAttempted = false
-local lastProjectId = project:GetUniqueId()
+local lastProjectId = nil
+if project then
+    local ok, id = pcall(project.GetUniqueId, project)
+    if ok then lastProjectId = id end
+end
 -- Result of the last full media pool template scan (see get_templates):
 -- valid only while the pool fingerprint below still matches.
 local templatesCache = { fingerprint = nil, list = nil }
@@ -74,9 +78,16 @@ local templatesCache = { fingerprint = nil, list = nil }
 -- must reset the one-shot import guard so get_templates() will try
 -- the import again. The template list cache is per project too.
 local function refresh_project()
-    project = projectManager:GetCurrentProject()
-    mediaPool = project:GetMediaPool()
-    local currentId = project:GetUniqueId()
+    if not projectManager and resolve then
+        projectManager = resolve:GetProjectManager()
+    end
+    project = projectManager and projectManager:GetCurrentProject() or nil
+    mediaPool = project and project:GetMediaPool() or nil
+    local currentId = nil
+    if project then
+        local ok, id = pcall(project.GetUniqueId, project)
+        if ok then currentId = id end
+    end
     if currentId ~= lastProjectId then
         defaultTemplateImportAttempted = false
         templatesCache.fingerprint = nil
@@ -134,9 +145,11 @@ end
 
 -- input of time in seconds
 function JumpToTime(seconds)
-    local timeline = project:GetCurrentTimeline()
+    local timeline = project and project:GetCurrentTimeline() or nil
+    if not timeline then return end
     local frameRate = tonumber(timeline:GetSetting("timelineFrameRate"))
-    local frames = to_frames(seconds, frameRate) + timeline:GetStartFrame() + 1
+    if not frameRate or frameRate <= 0 then return end
+    local frames = to_frames(tonumber(seconds) or 0, frameRate) + timeline:GetStartFrame() + 1
     local tc = timecode.timecode_from_frame_auto(frames, frameRate,
         timeline:GetSetting("timelineDropFrameTimecode"))
     timeline:SetCurrentTimecode(tc)
@@ -427,10 +440,11 @@ function GetTimelineInfo()
     local timelineInfo = {}
     local success, err = pcall(function()
         local timeline = project:GetCurrentTimeline()
+        local frameRate = tonumber(timeline:GetSetting("timelineFrameRate"))
         timelineInfo = {
             name = timeline:GetName(),
             timelineId = timeline:GetUniqueId(),
-            timelineStart = timeline:GetStartFrame() / timeline:GetSetting("timelineFrameRate"),
+            timelineStart = (frameRate and frameRate > 0) and (timeline:GetStartFrame() / frameRate) or 0,
             projectName = project:GetName(),
             -- Two projects can share a name, so anything caching per project
             -- needs the id. Older Resolve builds have no GetUniqueId on
@@ -701,8 +715,10 @@ function GetExportProgress()
             local markIn = currentExportJob.audioInfo.markIn
             local markOut = currentExportJob.audioInfo.markOut
 
-            -- Calculate progress percentage
-            currentExportJob.progress = math.floor(((playheadPosition - markIn) / (markOut - markIn)) * 100 + 0.5)
+            -- Calculate progress percentage (avoid division by zero on empty range)
+            if markOut and markIn and markOut > markIn then
+                currentExportJob.progress = math.floor(((playheadPosition - markIn) / (markOut - markIn)) * 100 + 0.5)
+            end
 
             return {
                 active = true,
@@ -1762,6 +1778,52 @@ local function build_clip_list(subtitles, speakers, speakersExist, trackIndex, t
     return clipList, clipSubtitleIndex, skippedBounds
 end
 
+-- Resolve effective macro settings for a single subtitle clip using the
+-- mid-timeline cascade: Global -> Speaker colour -> Speaker overrides ->
+-- Segment macroSettings -> Segment styleOverrides. Returns a fresh table so
+-- shared preset tables are never mutated.
+local function resolve_clip_settings(presetSettings, speaker, seg)
+    local clipSettings = caption_style.with_speaker(presetSettings, speaker)
+    if speaker and type(speaker.styleOverrides) == "table" then
+        for k, v in pairs(speaker.styleOverrides) do
+            clipSettings[k] = v
+        end
+    end
+    if seg and type(seg.macroSettings) == "table" then
+        for k, v in pairs(seg.macroSettings) do
+            clipSettings[k] = v
+        end
+    end
+    if seg and type(seg.styleOverrides) == "table" then
+        for k, v in pairs(seg.styleOverrides) do
+            clipSettings[k] = v
+        end
+    end
+    return clipSettings
+end
+
+-- Combine primary subtitle text with optional bilingual secondaryText
+-- (matches src/lib/bilingual.ts:formatBilingualCueText).
+local function format_subtitle_text(subtitle)
+    local primary = tostring(subtitle["text"] or "")
+    local secondary = subtitle["secondaryText"]
+    if type(secondary) == "string" then
+        local trimmedSecondary = secondary:match("^%s*(.-)%s*$")
+        if trimmedSecondary ~= "" then
+            local trimmedPrimary = primary:match("^%s*(.-)%s*$")
+            if trimmedPrimary == "" then
+                return trimmedSecondary
+            elseif trimmedPrimary == trimmedSecondary
+                or trimmedPrimary:sub(-(#trimmedSecondary + 1)) == "\n" .. trimmedSecondary then
+                return trimmedPrimary
+            else
+                return trimmedPrimary .. "\n" .. trimmedSecondary
+            end
+        end
+    end
+    return primary
+end
+
 -- Applies subtitle text + styling to each appended timeline item. Instead of
 -- spamming one print per failed clip, we aggregate failures and return a
 -- summary so the caller can surface a single clean error.
@@ -1790,7 +1852,7 @@ local function apply_subtitle_text(timelineItems, clipCount, subtitles, clipSubt
                 -- build_clip_list can skip malformed/out-of-range segments, so a
                 -- bare [i] would pair text to the wrong subtitle after a skip.
                 local subtitle = subtitles[clipSubtitleIndex[i]]
-                local subtitleText = subtitle["text"]
+                local subtitleText = format_subtitle_text(subtitle)
 
                 local fusionCompCount = timelineItem:GetFusionCompCount()
                 if not fusionCompCount then
@@ -1805,13 +1867,24 @@ local function apply_subtitle_text(timelineItems, clipCount, subtitles, clipSubt
                         speaker = get_speaker_from_id(speakers, subtitle.speaker_id, speakerIndexById)
                     end
 
+                    -- For the AutoSubs macro, cascade Global -> Speaker -> Segment
+                    -- overrides here and pass speaker = nil so caption_style.apply
+                    -- does not clobber segment overrides with speaker colour.
+                    local kind = caption_style.kind_of(comp, templateName)
+                    local clipSettings = presetSettings
+                    local applySpeaker = speaker
+                    if kind == "autosubs" then
+                        clipSettings = resolve_clip_settings(presetSettings, speaker, subtitle)
+                        applySpeaker = nil
+                    end
+
                     local styleTool = caption_style.apply(comp, {
                         templateName = templateName,
                         text = subtitleText,
                         words = subtitle.words,
                         start = subtitle.start,
-                        settings = presetSettings,
-                        speaker = speaker,
+                        settings = clipSettings,
+                        speaker = applySpeaker,
                     })
 
                     -- Hidden Fusion tool data lets later batch operations identify
@@ -2192,23 +2265,7 @@ function BatchApplyStyle(req)
             local seg = match.segment or (match.segmentIndex and subtitles[match.segmentIndex])
 
             if match.isAnimated then
-                local clipSettings = caption_style.with_speaker(presetSettings, speaker)
-                -- Mid-timeline cascade: Global -> Speaker overrides -> Segment overrides.
-                if speaker and type(speaker.styleOverrides) == "table" then
-                    for k, v in pairs(speaker.styleOverrides) do
-                        clipSettings[k] = v
-                    end
-                end
-                if seg and type(seg.macroSettings) == "table" then
-                    for k, v in pairs(seg.macroSettings) do
-                        clipSettings[k] = v
-                    end
-                end
-                if seg and type(seg.styleOverrides) == "table" then
-                    for k, v in pairs(seg.styleOverrides) do
-                        clipSettings[k] = v
-                    end
-                end
+                local clipSettings = resolve_clip_settings(presetSettings, speaker, seg)
                 if next(clipSettings) ~= nil then
                     caption_style.write(match.comp, match.styleTool, clipSettings)
                     didUpdate = true
@@ -2681,7 +2738,7 @@ function OpenPresetEdit(req)
         local trackIndex = timeline:GetTrackCount("video")
         pcall(timeline.SetTrackName, timeline, "video", trackIndex, PRESET_EDIT_TRACK_NAME)
 
-        local fps = tonumber(templateItem:GetClipProperty()["FPS"]) or 24
+        local fps = template_frame_rate_of(templateItem, timeline)
         local position = timeline:GetStartFrame()
 
         local appended = mediaPool:AppendToTimeline({ {
@@ -2715,7 +2772,7 @@ function OpenPresetEdit(req)
             parked = timeline:SetCurrentTimecode(tc) and true or false
         end
         if not parked then
-            timeline:SetCurrentTimecode(timeline:GetStartTimecode())
+            pcall(function() timeline:SetCurrentTimecode(timeline:GetStartTimecode()) end)
         end
 
         local comp = timelineItem:GetFusionCompByIndex(1)
@@ -2839,24 +2896,26 @@ function AddMarkers(req)
         return make_error("Failed to add markers", "No active timeline in Resolve")
     end
 
-    local markers = (req and req.markers) or {}
-    if #markers == 0 then
+    local markers = req and req.markers
+    if type(markers) ~= "table" or #markers == 0 then
         return { ok = true, added = 0 }
     end
 
     local fps = tonumber(timeline:GetSetting("timelineFrameRate")) or 24
     local added = 0
     for _, m in ipairs(markers) do
-        local sec = tonumber(m.timeSec) or 0
-        local frame = math.max(0, math.floor(sec * fps + 0.5))
-        local color = type(m.color) == "string" and m.color or "Yellow"
-        local name = type(m.name) == "string" and m.name or "DUBS"
-        local note = type(m.note) == "string" and m.note or ""
-        local ok, placed = pcall(function()
-            return timeline:AddMarker(frame, color, name, note, 1)
-        end)
-        if ok and placed then
-            added = added + 1
+        if type(m) == "table" then
+            local sec = tonumber(m.timeSec) or 0
+            local frame = math.max(0, math.floor(sec * fps + 0.5))
+            local color = type(m.color) == "string" and m.color or "Yellow"
+            local name = type(m.name) == "string" and m.name or "DUBS"
+            local note = type(m.note) == "string" and m.note or ""
+            local ok, placed = pcall(function()
+                return timeline:AddMarker(frame, color, name, note, 1)
+            end)
+            if ok and placed then
+                added = added + 1
+            end
         end
     end
 

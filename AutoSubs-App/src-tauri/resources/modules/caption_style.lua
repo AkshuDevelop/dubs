@@ -57,6 +57,7 @@ end
 
 --- Convert a hex colour to Resolve's 0-1 range. Returns nil if unparseable.
 function caption_style.hex_to_rgb(hex)
+    if type(hex) ~= "string" then return nil end
     local r, g, b = hex:match("^#?(%x%x)(%x%x)(%x%x)$")
     if not r then return nil end
     return {
@@ -103,13 +104,25 @@ function caption_style.word_timing(words, frameRate, segmentStart)
     return result
 end
 
+local function compile_helper(source, label)
+    local compiler = rawget(_G, "loadstring") or load
+    if type(compiler) ~= "function" then
+        error("Lua chunk compiler is unavailable for " .. label)
+    end
+    local chunk, err = compiler(source)
+    if not chunk then
+        error("Failed to compile " .. label .. ": " .. tostring(err))
+    end
+    return chunk
+end
+
 --- Read the macro's current input values through its own GetInputValues helper.
 function caption_style.read(tool)
     local getter = tool and tool:GetData("GetInputValues")
     if not getter or getter == "" then
         error("Caption macro is missing its GetInputValues helper")
     end
-    return loadstring(getter)()(tool)
+    return compile_helper(getter, "GetInputValues")()(tool)
 end
 
 --- Write input values through the macro's own SetInputValues helper.
@@ -119,7 +132,7 @@ function caption_style.write(comp, tool, settings)
     if not setter or setter == "" then
         error("Caption macro is missing its SetInputValues helper")
     end
-    loadstring(setter)()(comp, tool, settings)
+    compile_helper(setter, "SetInputValues")()(comp, tool, settings)
 end
 
 --- Copy a preset and overlay one speaker's colour, so each caption can diverge

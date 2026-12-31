@@ -99,6 +99,17 @@ async function callResolve(
   }
 }
 
+export async function addResolveMarkers(
+  markers: ReadonlyArray<{ timeSec: number; color: 'Red' | 'Yellow'; name: string; note: string }>,
+) {
+  const data = await callResolve({
+    func: 'AddMarkers',
+    markers,
+  });
+  throwIfError(data, 'AddMarkers');
+  return data;
+}
+
 export async function exportAudio(inputTracks: Array<string>, exportRange: 'entire' | 'inout' = 'entire') {
   const outputDir = await getAudioExportDir();
   const data = await callResolve({

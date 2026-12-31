@@ -167,6 +167,7 @@ export interface Settings {
     // Index into the built-in models followed by importedModels. Loading
     // rebases it from importedModelsBase, the built-in count when it was saved.
     model: number;
+    modelId?: string;
     importedModels: ImportedModel[];
     importedModelsBase: number;
     language: string,

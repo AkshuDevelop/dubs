@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 diarize = { path = "../diarize" }
 tinyasr = { path = "../tinyasr", features = ["std"] }
+transcribe-cpp = { git = "https://github.com/handy-computer/transcribe.cpp", rev = "fcdf11ce393741db1bf7a84c9d3b6d74c6684866", default-features = false }
 flate2 = "1"
 hf-hub = "0.5.0"
 dirs = "5.0"
@@ -38,12 +39,14 @@ unicode-normalization = "0.1"
 [features]
 directml = ["diarize/directml", "ort/directml"]
 load-dynamic = ["ort/load-dynamic"]
-cuda = ["diarize/load-dynamic", "load-dynamic"]
-vulkan = []
+cuda = ["transcribe-cpp/cuda", "diarize/load-dynamic", "load-dynamic"]
+vulkan = ["transcribe-cpp/vulkan"]
 
 # Platform/arch presets
 windows = ["vulkan", "directml"]
 linux = ["vulkan"]
+linux-cpu = []
+linux-cuda = ["cuda"]
 
 default = ["linux"]
 

@@ -3,6 +3,7 @@ import { FileAudio, Files, RotateCcw, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLiveReformat } from "@/hooks/use-live-reformat";
 import { PaneHeader } from "@/components/shared/pane-header";
+import { MemoryPill } from "@/components/shared/memory-pill";
 import { FormatSection, useFormatPreview } from "@/components/panes/setup/format-section";
 import { useModels } from "@/contexts/ModelsContext";
 import { useTranscriptionRun } from "@/contexts/TranscriptionRunContext";
@@ -146,7 +147,12 @@ export function SetupPane() {
       <PaneHeader
         side="left"
         region="setup-header"
-        title={<span>DUBS</span>}
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>DUBS</span>
+            <MemoryPill />
+          </span>
+        }
         actions={<SettingsActions />}
         scrolled={scrolled}
       />

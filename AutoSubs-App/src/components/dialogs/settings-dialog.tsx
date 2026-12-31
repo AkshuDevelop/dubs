@@ -186,6 +186,48 @@ export function SettingsDialog({ trigger }: SettingsDialogProps) {
     }
   }, []);
 
+  // StorageGC + idle eviction state (memory_gc.rs).
+  type TempStorageReport = {
+    reclaimableBytes: number;
+    partFiles: number;
+    tempAudioFiles: number;
+    stalePreviews: number;
+    staleLogs: number;
+    totalFiles: number;
+  };
+  const [tempReport, setTempReport] = React.useState<TempStorageReport | null>(null);
+  const [gcBusy, setGcBusy] = React.useState(false);
+
+  const refreshTempReport = React.useCallback(async () => {
+    try {
+      setTempReport(await invoke<TempStorageReport>("scan_temp_storage"));
+    } catch {
+      setTempReport(null);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (open) void refreshTempReport();
+  }, [open, refreshTempReport]);
+
+  const handleCleanTemp = React.useCallback(async () => {
+    setGcBusy(true);
+    try {
+      const cleaned = await invoke<TempStorageReport>("clean_temp_storage");
+      await refreshTempReport();
+      await message(
+        cleaned.totalFiles > 0
+          ? `Removed ${cleaned.totalFiles} stale file(s), freed ${formatBytes(cleaned.reclaimableBytes)}.`
+          : "Storage is already clean.",
+        { title: "Storage cleanup", kind: "info" },
+      );
+    } catch (err) {
+      await message(String(err), { title: "Storage cleanup error", kind: "error" });
+    } finally {
+      setGcBusy(false);
+    }
+  }, [refreshTempReport]);
+
   const handleChangeModelsDir = React.useCallback(async (mode: "move" | "use_existing" | "fresh") => {
     const selected = await openDialog({
       directory: true,
@@ -369,6 +411,16 @@ export function SettingsDialog({ trigger }: SettingsDialogProps) {
                   onClick={() => void handleOpenModelsFolder()}
                 >
                   Open
+                </PillButton>
+                <PillButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={gcBusy}
+                  onClick={() => void handleCleanTemp()}
+                >
+                  {tempReport && tempReport.totalFiles > 0
+                    ? `Clean temp (${formatBytes(tempReport.reclaimableBytes)})`
+                    : "Clean temp"}
                 </PillButton>
               </div>
             </Slab>

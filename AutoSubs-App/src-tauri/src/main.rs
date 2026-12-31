@@ -27,6 +27,7 @@ mod logging;
 mod resolve_bridge;
 mod resolve_scripts;
 mod resolve_launcher;
+mod memory_gc;
 mod cli;
 
 // Include integration-like tests that need crate visibility
@@ -436,6 +437,12 @@ fn main() {
             // can't replay it before our first request.
             resolve_bridge::clear_stale_request();
 
+            // Phase 5: Manage RAII model cache, idle watchdog, and startup disk GC.
+            let model_cache = memory_gc::ModelCache::default();
+            app.manage(model_cache.clone());
+            memory_gc::spawn_memory_watchdog(model_cache);
+            memory_gc::spawn_startup_storage_gc(app.handle().clone());
+
             // Release builds install/refresh the Resolve launcher themselves so
             // app updates land it without a reinstall (and remove the 3.10.0
             // startup scriptlib). Dev builds must not: setup-resolve owns the
@@ -473,6 +480,11 @@ fn main() {
             models::get_models_dir_info,
             models::set_models_dir,
             models::open_models_dir,
+            memory_gc::get_memory_stats,
+            memory_gc::force_free_memory,
+            memory_gc::set_idle_evict_timeout,
+            memory_gc::scan_temp_storage,
+            memory_gc::clean_temp_storage,
             logging::get_backend_logs,
             logging::clear_backend_logs,
             logging::get_log_dir,

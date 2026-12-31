@@ -6,14 +6,17 @@ import "@fontsource-variable/geist-mono";
 import "./App.css";
 import { GlobalProvider } from "@/contexts/GlobalProvider";
 import { Toaster } from "@/components/kit";
+import { ErrorBoundary } from "@/components/shared/error-boundary";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 
 root.render(
   <React.StrictMode>
-    <GlobalProvider>
-      <App />
-      <Toaster />
-    </GlobalProvider>
+    <ErrorBoundary>
+      <GlobalProvider>
+        <App />
+        <Toaster />
+      </GlobalProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

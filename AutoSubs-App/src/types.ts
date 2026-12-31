@@ -42,6 +42,8 @@ export interface Word {
     line_number: number;
     probability?: number;
 }
+export type MacroSettings = Record<string, unknown>;
+
 export interface Subtitle {
     id: number;
     start: number;
@@ -50,6 +52,8 @@ export interface Subtitle {
     secondaryText?: string;
     words: Array<Word>;
     speaker_id?: string;
+    presetId?: string;
+    styleOverrides?: Partial<MacroSettings>;
 }
 
 /**
@@ -79,6 +83,8 @@ export interface Speaker {
     color: string; // hex
     sample: Sample;
     track?: string;
+    presetId?: string;
+    styleOverrides?: Partial<MacroSettings>;
 }
 
 // Model Interface

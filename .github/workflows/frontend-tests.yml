@@ -1,29 +1,70 @@
-name: Frontend tests
+name: CI
 
 on:
-  pull_request:
-    paths:
-      - 'AutoSubs-App/**'
-      - '.github/workflows/frontend-tests.yml'
   push:
-    branches:
-      - main
-    paths:
-      - 'AutoSubs-App/**'
-      - '.github/workflows/frontend-tests.yml'
-
-permissions:
-  contents: read
+    branches: [main, feat/dubs-v1]
+  pull_request:
 
 jobs:
-  test:
+  frontend-and-syntax:
+    name: Frontend Tests, Build & Packaging Syntax
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: AutoSubs-App/package-lock.json
-      - run: npm ci --prefix AutoSubs-App
-      - run: npm test --prefix AutoSubs-App
+
+      - name: Install frontend dependencies
+        working-directory: AutoSubs-App
+        run: npm ci
+
+      - name: Run Node tests
+        working-directory: AutoSubs-App
+        run: npm test
+
+      - name: Type-check and build web bundle
+        working-directory: AutoSubs-App
+        run: npm run build:web
+
+      - name: Validate Arch Linux packaging scripts
+        run: bash -n packaging/arch/PKGBUILD packaging/arch/dubs-launcher packaging/arch/dubs.install
+
+      - name: Verify DaVinci Resolve Lua modules
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends luajit
+          for f in AutoSubs-App/src-tauri/resources/modules/*.lua; do
+            luajit -bl "$f" /dev/null
+          done
+
+  rust-tests:
+    name: Rust Check & Workspace Tests (Linux CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libssl-dev pkg-config cmake clang libvulkan-dev ffmpeg
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: AutoSubs-App/src-tauri
+
+      - name: Fetch bundled offline TinyASR models
+        run: node AutoSubs-App/scripts/fetch-bundled-models.mjs
+
+      - name: Cargo check (linux-cpu)
+        working-directory: AutoSubs-App/src-tauri
+        run: cargo check --no-default-features --features linux-cpu
+
+      - name: Cargo test workspace (linux-cpu)
+        working-directory: AutoSubs-App/src-tauri
+        run: cargo test --workspace --no-default-features --features linux-cpu --lib --bins

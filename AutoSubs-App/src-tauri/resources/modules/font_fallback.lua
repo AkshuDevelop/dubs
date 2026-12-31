@@ -314,7 +314,7 @@ function M.maybe_override(presetSettings, language)
     -- ── Original logic: preset is on the default font (or has no font set) ──
     local has_default = installed[M.DEFAULT_FONT:lower()] ~= nil
 
-    local font_entry, script = M.pick_fallback(lang, installed)
+    local font_entry, script = M.pick_fallback(language, installed)
 
     -- If no language fallback is found, but the default font is missing on the system:
     if not font_entry and not has_default then

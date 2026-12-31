@@ -155,19 +155,6 @@ fn setup_proxy_env() {
 #[cfg(not(target_os = "windows"))]
 fn setup_proxy_env() {}
 
-
-#[cfg(target_os = "linux")]
-fn is_newer_version(latest: &str, current: &str) -> bool {
-    let parse = |s: &str| -> Option<(u32, u32, u32)> {
-        let parts: Vec<u32> = s.trim_start_matches('v')
-            .split('.')
-            .filter_map(|p| p.parse().ok())
-            .collect();
-        if parts.len() >= 3 { Some((parts[0], parts[1], parts[2])) } else { None }
-    };
-    matches!((parse(latest), parse(current)), (Some(l), Some(c)) if l > c)
-}
-
 /// If a Resolve server is already running (e.g. from a previous app session
 /// or before a restart), ask it to hot-reload when its version differs from
 /// the app's version. This lets updated Lua code take effect without forcing
@@ -483,6 +470,9 @@ fn main() {
             transcription_api::caption_styles,
             models::get_downloaded_models,
             models::delete_model,
+            models::get_models_dir_info,
+            models::set_models_dir,
+            models::open_models_dir,
             logging::get_backend_logs,
             logging::clear_backend_logs,
             logging::get_log_dir,

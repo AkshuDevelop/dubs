@@ -1,8 +1,8 @@
 import * as React from "react";
-import { FolderOpen, Gauge, Languages, Monitor, Moon, MousePointerClick, Sun, SunMoon, Terminal } from "lucide-react";
+import { FolderOpen, Gauge, HardDrive, Languages, Monitor, Moon, MousePointerClick, Sun, SunMoon, Terminal } from "lucide-react";
 import { DeleteIcon, type DeleteIconHandle } from "@/components/icons/delete";
 import { useSettingsStore } from "@/stores/settings-store";
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { ask, message, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { Badge, PillButton, Row, Segmented, Select as KitSelect, Slab, Switch, Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/kit";
@@ -138,6 +138,82 @@ export function SettingsDialog({ trigger }: SettingsDialogProps) {
     }
   }, [t]);
 
+  // Persistent model storage (models.rs).
+  type ModelsDirInfo = {
+    path: string;
+    defaultPath: string;
+    isCustom: boolean;
+    freeBytes: number;
+    totalModelsBytes: number;
+    bundledDir: string | null;
+    bundledModels: string[];
+    discoveredModels: string[];
+  };
+  type SetModelsDirResult = {
+    info: ModelsDirInfo;
+    movedFiles: number;
+    skippedFiles: number;
+  };
+  const [modelsDirInfo, setModelsDirInfo] = React.useState<ModelsDirInfo | null>(null);
+  const [storageBusy, setStorageBusy] = React.useState(false);
+
+  const formatBytes = (bytes: number) => {
+    if (!bytes || bytes <= 0) return "0 MB";
+    const gb = bytes / (1024 * 1024 * 1024);
+    if (gb >= 1) return `${gb.toFixed(1)} GB`;
+    const mb = bytes / (1024 * 1024);
+    return `${mb.toFixed(0)} MB`;
+  };
+
+  const refreshModelsDirInfo = React.useCallback(async () => {
+    try {
+      setModelsDirInfo(await invoke<ModelsDirInfo>("get_models_dir_info"));
+    } catch (err) {
+      console.error("[SettingsDialog] failed to read models dir info:", err);
+      setModelsDirInfo(null);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (open) refreshModelsDirInfo();
+  }, [open, refreshModelsDirInfo]);
+
+  const handleOpenModelsFolder = React.useCallback(async () => {
+    try {
+      await invoke("open_models_dir");
+    } catch (err) {
+      console.error("[SettingsDialog] failed to open models folder:", err);
+    }
+  }, []);
+
+  const handleChangeModelsDir = React.useCallback(async (mode: "move" | "use_existing" | "fresh") => {
+    const selected = await openDialog({
+      directory: true,
+      multiple: false,
+      title: "Choose persistent models folder",
+    });
+    if (typeof selected !== "string" || !selected) return;
+    setStorageBusy(true);
+    try {
+      const res = await invoke<SetModelsDirResult>("set_models_dir", {
+        newPath: selected,
+        mode,
+      });
+      setModelsDirInfo(res.info);
+      if (mode === "move") {
+        await message(
+          `Moved ${res.movedFiles} file(s) to ${res.info.path}` +
+            (res.skippedFiles ? ` (${res.skippedFiles} already existed).` : "."),
+          { title: "Model storage updated", kind: "info" },
+        );
+      }
+    } catch (err) {
+      await message(String(err), { title: "Model storage error", kind: "error" });
+    } finally {
+      setStorageBusy(false);
+    }
+  }, []);
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger} />
@@ -240,6 +316,63 @@ export function SettingsDialog({ trigger }: SettingsDialogProps) {
               />
             )}
           </Slab>
+
+          {modelsDirInfo && (
+            <Slab className="grid gap-1.5 rounded-2xl p-3">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <HardDrive size={16} aria-hidden="true" />
+                <span>Model Storage</span>
+                {modelsDirInfo.bundledModels.length > 0 && (
+                  <Badge className="ml-auto border-0 bg-muted px-2 py-0.5 text-[11px] normal-case">
+                    Bundled Offline Ready
+                  </Badge>
+                )}
+              </div>
+              <div className="truncate font-mono text-xs text-muted-foreground" title={modelsDirInfo.path}>
+                {modelsDirInfo.path}
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                <span>Used: {formatBytes(modelsDirInfo.totalModelsBytes)}</span>
+                {modelsDirInfo.freeBytes > 0 && (
+                  <span>Free: {formatBytes(modelsDirInfo.freeBytes)}</span>
+                )}
+                <span>{modelsDirInfo.isCustom ? "Custom folder" : "Default app data"}</span>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <PillButton
+                  variant="outline"
+                  size="sm"
+                  disabled={storageBusy}
+                  onClick={() => void handleChangeModelsDir("move")}
+                >
+                  Move folder
+                </PillButton>
+                <PillButton
+                  variant="outline"
+                  size="sm"
+                  disabled={storageBusy}
+                  onClick={() => void handleChangeModelsDir("use_existing")}
+                >
+                  Use existing
+                </PillButton>
+                <PillButton
+                  variant="outline"
+                  size="sm"
+                  disabled={storageBusy}
+                  onClick={() => void handleChangeModelsDir("fresh")}
+                >
+                  Start fresh
+                </PillButton>
+                <PillButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handleOpenModelsFolder()}
+                >
+                  Open
+                </PillButton>
+              </div>
+            </Slab>
+          )}
 
           <Slab className="grid gap-0.5 rounded-2xl p-1">
             <PillButton variant="ghost" size="lg" className={actionRowClass} onClick={handleOpenLogsFolder}>

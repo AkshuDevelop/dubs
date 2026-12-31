@@ -1,5 +1,5 @@
 use crate::audio_preprocess as audio;
-use crate::models::get_cache_dir;
+use crate::models::{get_bundled_models_dir, get_models_dir};
 use crate::transcript_types::{ColorModifier, Sample, Segment, Speaker, Transcript, WordTimestamp};
 use dirs;
 use eyre::Result;
@@ -282,7 +282,8 @@ pub async fn download_model<R: Runtime>(
     // The model cache downloader allows only one active download.
     let _job = begin_transcription_job(&ACTIVE_TRANSCRIPTION, &SHOULD_CANCEL)?;
     let entry = manifest::get(&model).ok_or_else(|| format!("Unknown model: {model}"))?;
-    let manager = ModelManager::new(get_cache_dir(app)?);
+    let manager = ModelManager::new(get_models_dir(app.clone())?)
+        .with_bundled_dir(get_bundled_models_dir(&app));
     let report = move |percent, _: ProgressType, _: &str| {
         let _ = progress.send(percent);
     };
@@ -302,7 +303,7 @@ pub async fn ensure_models<R: Runtime>(
     use transcription_engine::Engine;
 
     let _job = begin_transcription_job(&ACTIVE_TRANSCRIPTION, &SHOULD_CANCEL)?;
-    let cache_dir = get_cache_dir(app.clone()).map_err(|e| format!("Failed to get cache directory: {e}"))?;
+    let cache_dir = get_models_dir(app.clone()).map_err(|e| format!("Failed to get models directory: {e}"))?;
     let engine = Engine::new(EngineConfig {
         cache_dir,
         asr_model_path: request.asr_model_path,
@@ -414,11 +415,11 @@ pub async fn transcribe_audio<R: Runtime>(
             })?;
         report_progress(100, ProgressType::Prepare, "progressSteps.prepare.normalize");
 
-        // Get the proper cache directory for models
-        let cache_dir = get_cache_dir(app.clone())
+        // Get the persistent models directory
+        let cache_dir = get_models_dir(app.clone())
             .map_err(|e| {
-                tracing::error!("get_cache_dir failed: {}", e);
-                format!("Failed to get cache directory: {}", e)
+                tracing::error!("get_models_dir failed: {}", e);
+                format!("Failed to get models directory: {}", e)
             })?;
 
         // Pre-check whether the selected model is already cached so we can

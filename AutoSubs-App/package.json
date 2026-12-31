@@ -7,7 +7,7 @@
     "dev": "node scripts/dev.js",
     "build": "npm run build:web",
     "build:web": "tsc && vite build",
-    "build:tauri-prep": "npm run build:web && node scripts/gen-resolve-linux.js",
+    "build:tauri-prep": "node scripts/fetch-bundled-models.mjs && npm run build:web && node scripts/gen-resolve-linux.js",
     "preview": "vite preview",
     "tauri": "tauri",
     "dev:frontend": "vite",

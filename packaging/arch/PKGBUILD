@@ -110,7 +110,7 @@ package() {
 [Desktop Entry]
 Categories=AudioVideo;Video;
 Comment=Fast, lightweight AI subtitles for DaVinci Resolve
-Exec=/usr/bin/dubs-launcher %u
+Exec=/usr/bin/dubs-launcher
 Icon=dubs
 Name=DUBS
 Terminal=false

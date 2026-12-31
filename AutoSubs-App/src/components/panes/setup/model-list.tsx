@@ -1,13 +1,50 @@
-import { ArrowUpDown, Check, Download, ExternalLink, FileDown, Lightbulb, ListFilter, Pencil, Search, Trash2, Zap } from "lucide-react"
+import { ArrowUpDown, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileDown, Info, Lightbulb, ListFilter, Pencil, Search, Trash2, Zap } from "lucide-react"
+import { invoke } from "@tauri-apps/api/core"
 import { useTranslation } from "react-i18next"
 import { IconButton, Input, Label, PillButton, Readout, Slab, TickMeter, Progress, Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger, Tooltip } from "@/components/kit"
 import { Model } from "@/types"
 import { compareModels, modelLabel, modelSupportsLanguage, type ModelSort } from "@/lib/models"
+import { classifyHardwareFit, hardwareFitLabel, type HardwareProfile, type ModelFit } from "@/lib/hardware-fit"
 import { fileNameOf, resolveImportedModelName } from "@/lib/imported-models"
 import { ImportModelDialog, pickWhisperModelFile, type PendingImport } from "@/components/dialogs/import-model-dialog"
 import { cn } from "@/lib/utils"
 import { useSettingsStore } from "@/stores/settings-store"
+import manifestData from "../../../../models.json"
 import * as React from "react"
+
+interface ManifestModelInfo {
+  displayName?: string
+  quantization?: string
+  accuracyGrade?: string
+  systemWeight?: string
+  ramEstimate?: string
+  timestamps?: string
+  hasTranslation?: boolean
+  hasDiarization?: boolean
+  license?: string
+  bestFor?: string
+}
+
+const MODEL_INFO_BY_ID = new Map<string, ManifestModelInfo>(
+  ((manifestData as { models?: Array<{ id: string; info?: ManifestModelInfo }> }).models ?? [])
+    .filter((entry): entry is { id: string; info: ManifestModelInfo } => Boolean(entry.info))
+    .map((entry) => [entry.id, entry.info]),
+)
+
+function isTinyAsrPack(model: Model): boolean {
+  return model.engine === "tiny_asr" || model.value.startsWith("tinyasr:")
+}
+
+function hardwareFitBadgeClass(fit: ModelFit): string {
+  switch (fit) {
+    case "instant":
+      return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+    case "smooth":
+      return "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+    case "heavy":
+      return "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+  }
+}
 
 /** Human-readable RAM figure. Values are whole MB from the manifest. */
 function formatRam(ramMb: number): string {
@@ -58,10 +95,28 @@ export function ModelList({
   const [activeSort, setActiveSort] = React.useState<ModelSort>('recommended')
   const [pendingImport, setPendingImport] = React.useState<PendingImport | null>(null)
   const [renamingModel, setRenamingModel] = React.useState<string | null>(null)
+  const [hardwareProfile, setHardwareProfile] = React.useState<HardwareProfile | null>(null)
+  const [expandedInfoId, setExpandedInfoId] = React.useState<string | null>(null)
+  const [tinyAsrExpanded, setTinyAsrExpanded] = React.useState(false)
   const renameButtonRef = React.useRef<HTMLButtonElement>(null)
   const listRef = React.useRef<HTMLDivElement>(null)
   const keyboardSurfaceRef = React.useRef<HTMLDivElement>(null)
   const supportingHeadingId = React.useId()
+  const tinyAsrHeadingId = React.useId()
+
+  React.useEffect(() => {
+    let cancelled = false
+    invoke<HardwareProfile>("get_hardware_profile")
+      .then((profile) => {
+        if (!cancelled) setHardwareProfile(profile)
+      })
+      .catch(() => {
+        if (!cancelled) setHardwareProfile(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const filterLabels = {
     language: t("models.filters.currentLanguage"),
     device: t("models.filters.onDevice"),
@@ -78,7 +133,7 @@ export function ModelList({
   // models. Search narrows the result; it never reorders it.
   // Imported models have no ratings to sort by, so they get their own group
   // in the order they were added.
-  const [filteredModels, filteredImported, filteredAuxiliary] = React.useMemo(() => {
+  const [regularModels, tinyAsrModels, filteredImported, filteredAuxiliary] = React.useMemo(() => {
     const visible = modelsState.filter((model) => {
       if (activeFilter === "language") return modelSupportsLanguage(model, selectedLanguage)
       if (activeFilter === "device") return Boolean(model.importedPath || model.isDownloaded)
@@ -89,16 +144,27 @@ export function ModelList({
       .sort((a, b) => compareModels(a, b, selectedLanguage, activeSort))
 
     const query = searchQuery.trim().toLowerCase()
-    const matches = (model: Model) =>
-      !query || modelLabel(model, t).toLowerCase().includes(query) ||
-      (model.description && t(model.description).toLowerCase().includes(query)) ||
-      t(model.badge).toLowerCase().includes(query)
+    const matches = (model: Model) => {
+      if (!query) return true
+      const info = MODEL_INFO_BY_ID.get(model.value)
+      return (
+        modelLabel(model, t).toLowerCase().includes(query) ||
+        model.value.toLowerCase().includes(query) ||
+        (model.description && t(model.description).toLowerCase().includes(query)) ||
+        t(model.badge).toLowerCase().includes(query) ||
+        Boolean(info?.displayName?.toLowerCase().includes(query))
+      )
+    }
+    const matchedOrdered = ordered.filter(matches)
     return [
-      ordered.filter(matches),
+      matchedOrdered.filter((m) => !isTinyAsrPack(m)),
+      matchedOrdered.filter(isTinyAsrPack),
       imported.filter(matches),
       auxiliaryModels.filter(matches),
     ]
   }, [modelsState, auxiliaryModels, selectedLanguage, searchQuery, activeSort, activeFilter, t])
+
+  const showTinyAsrContent = tinyAsrExpanded || searchQuery.trim().length > 0
 
   React.useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = 0
@@ -177,15 +243,19 @@ export function ModelList({
           .filter(Boolean)
           .join(" · ")
     const note = compatible ? details : `${t("models.filters.incompatible")} · ${details}`
+    const fit = hardwareProfile && !model.importedPath ? classifyHardwareFit(model.ramMb, hardwareProfile) : null
+    const info = MODEL_INFO_BY_ID.get(model.value)
+    const isInfoOpen = expandedInfoId === model.value
     return (
       // Keep the hover target rectangular while rounding and insetting the highlight.
       <div
         key={model.value}
         className={cn(
-          "group relative flex items-center gap-3.5 py-4 px-3.5 before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-px before:rounded-[18px] [&>span]:relative",
-          isSelected ? "before:bg-muted" : "hover:before:bg-muted/60 group-focus-within:before:bg-muted/60",
+          "group relative flex flex-col rounded-[18px]",
+          isSelected ? "bg-muted" : "hover:bg-muted/60 focus-within:bg-muted/60",
         )}
       >
+        <div className="relative flex items-center gap-3.5 py-4 px-3.5">
         {/* Stretch the selection button over the row, below the separate remove action. */}
         {isRenaming && (
           <Input
@@ -218,15 +288,42 @@ export function ModelList({
           aria-disabled={!compatible || undefined}
           className="flex min-w-0 flex-1 flex-col gap-1 rounded-[10px] text-left after:absolute after:inset-0 after:z-[1] after:cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--signal))] aria-disabled:after:cursor-not-allowed [&>span]:relative"
         >
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="min-w-0 truncate text-[15px] leading-none font-medium">{modelLabel(model, t)}</span>
             {isBest && <ModelTag featured>{t("models.bestPick")}</ModelTag>}
             {model.languageSupport.kind === "single_language" && (
               <ModelTag>{t(model.badge)}</ModelTag>
             )}
+            {fit && (
+              <span
+                data-hardware-fit={fit}
+                className={cn(
+                  "k-label shrink-0 rounded-full px-1.5 py-0.5 text-[10px]",
+                  hardwareFitBadgeClass(fit),
+                )}
+              >
+                {hardwareFitLabel(fit)}
+              </span>
+            )}
           </span>
           <span className="truncate text-xs text-muted-foreground">{note}</span>
         </button>}
+
+        {info && (
+          <IconButton
+            label={`${info.displayName ?? modelLabel(model, t)} info`}
+            variant={isInfoOpen ? "ink" : "bare"}
+            size="sm"
+            aria-expanded={isInfoOpen}
+            className="relative z-[2] shrink-0"
+            onClick={(event) => {
+              event.stopPropagation()
+              setExpandedInfoId((prev) => (prev === model.value ? null : model.value))
+            }}
+          >
+            <Info size={13} aria-hidden="true" />
+          </IconButton>
+        )}
 
         {(model.accuracy != null || model.speed != null) && (
           <span className="hidden w-[84px] shrink-0 flex-col gap-1.5 min-[360px]:flex">
@@ -299,6 +396,56 @@ export function ModelList({
             </PillButton>
           )}
         </span>
+        </div>
+        {isInfoOpen && info && (
+          <div className="relative z-[2] mx-3.5 mb-3 rounded-xl border border-border/70 bg-background/80 px-3 py-2 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium text-foreground">
+              {info.displayName && <span>{info.displayName}</span>}
+              {info.quantization && <ModelTag>{info.quantization}</ModelTag>}
+              {info.accuracyGrade && <ModelTag>Grade {info.accuracyGrade}</ModelTag>}
+              {info.license && <ModelTag>{info.license}</ModelTag>}
+            </div>
+            <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+              {info.systemWeight && (
+                <>
+                  <dt className="font-medium text-foreground/80">Weight</dt>
+                  <dd>{info.systemWeight}</dd>
+                </>
+              )}
+              {info.ramEstimate && (
+                <>
+                  <dt className="font-medium text-foreground/80">RAM</dt>
+                  <dd>{info.ramEstimate}</dd>
+                </>
+              )}
+              {info.timestamps && (
+                <>
+                  <dt className="font-medium text-foreground/80">Timestamps</dt>
+                  <dd>{info.timestamps}</dd>
+                </>
+              )}
+              {info.bestFor && (
+                <>
+                  <dt className="font-medium text-foreground/80">Best for</dt>
+                  <dd>{info.bestFor}</dd>
+                </>
+              )}
+              {(info.hasTranslation !== undefined || info.hasDiarization !== undefined) && (
+                <>
+                  <dt className="font-medium text-foreground/80">Extras</dt>
+                  <dd>
+                    {[
+                      info.hasTranslation ? "Translation" : null,
+                      info.hasDiarization ? "Diarization" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "Transcription only"}
+                  </dd>
+                </>
+              )}
+            </dl>
+          </div>
+        )}
       </div>
     )
   }
@@ -409,17 +556,40 @@ export function ModelList({
             <>
               <span className="k-label px-3.5 pb-1 pt-2">{t("models.imported.groupTitle")}</span>
               {filteredImported.map(renderRow)}
-              {filteredModels.length > 0 && (
+              {(regularModels.length > 0 || tinyAsrModels.length > 0) && (
                 <span className="k-label px-3.5 pb-1 pt-3">{t("models.imported.builtInTitle")}</span>
               )}
             </>
           )}
-          {filteredModels.map(renderRow)}
+          {regularModels.map(renderRow)}
+          {tinyAsrModels.length > 0 && (
+            <section aria-labelledby={tinyAsrHeadingId} className="shrink-0">
+              <button
+                type="button"
+                id={tinyAsrHeadingId}
+                aria-expanded={showTinyAsrContent}
+                onClick={() => setTinyAsrExpanded((open) => !open)}
+                className="mx-1.5 my-1 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-xl px-2 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              >
+                {showTinyAsrContent ? (
+                  <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
+                ) : (
+                  <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
+                )}
+                <span className="k-label">TinyASR 75-Language Packs</span>
+                <span className="rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+                  {tinyAsrModels.length}
+                </span>
+                <span aria-hidden="true" className="h-px flex-1 bg-border" />
+              </button>
+              {showTinyAsrContent && tinyAsrModels.map((model, idx) => renderRow(model, idx + 1))}
+            </section>
+          )}
           {filteredAuxiliary.length > 0 && (
             <section aria-labelledby={supportingHeadingId} className="shrink-0">
               <h2 id={supportingHeadingId} className="mx-3.5 flex items-center gap-3 pb-1 pt-3">
                 <span className="k-label">{t("models.manage.supportingModels")}</span>
-                {(filteredModels.length > 0 || filteredImported.length > 0) && (
+                {(regularModels.length > 0 || tinyAsrModels.length > 0 || filteredImported.length > 0) && (
                   <span aria-hidden="true" className="h-px flex-1 bg-border" />
                 )}
               </h2>
@@ -428,7 +598,7 @@ export function ModelList({
               ))}
             </section>
           )}
-          {filteredModels.length + filteredImported.length + filteredAuxiliary.length === 0 && (
+          {regularModels.length + tinyAsrModels.length + filteredImported.length + filteredAuxiliary.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {t(activeFilter === "device" && !searchQuery.trim() ? "models.manage.empty" : "models.noResults")}
             </p>

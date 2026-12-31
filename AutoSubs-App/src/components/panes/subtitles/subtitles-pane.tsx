@@ -22,6 +22,8 @@ import {
 import { SubtitleList } from "@/components/panes/subtitles/subtitle-list";
 import { type ExportFormat } from "@/components/shared/export-popover";
 import { OutputPane } from "@/components/panes/output/output-pane";
+import { type SafeZonePreset } from "@/components/panes/output/safe-zone-overlay";
+import { DubsToolbar } from "@/components/shared/dubs-toolbar";
 import { SpeakerFilterBar } from "@/components/panes/subtitles/speaker-filter-bar";
 import { TranscriptHistoryPopover } from "@/components/shared/transcript-history-popover";
 import { useSubtitleDocument } from "@/contexts/SubtitleDocumentContext";
@@ -340,6 +342,8 @@ export function SubtitlesPane({
   const [matchCount, setMatchCount] = React.useState(0);
   const [isAddingToTimeline, setIsAddingToTimeline] = React.useState(false);
   const [justSent, setJustSent] = React.useState(false);
+  const [safeZone, setSafeZone] = React.useState<SafeZonePreset>("off");
+  const [bilingualEnabled, setBilingualEnabled] = React.useState(false);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   const {
@@ -594,7 +598,18 @@ export function SubtitlesPane({
         onExport={handleExport}
         isAdding={isAddingToTimeline}
         justSent={justSent}
+        safeZone={safeZone}
       >
+        <DubsToolbar
+          subtitles={subtitles}
+          onUpdateSubtitles={updateSubtitles}
+          safeZone={safeZone}
+          onSafeZoneChange={setSafeZone}
+          bilingualEnabled={bilingualEnabled}
+          onBilingualToggle={setBilingualEnabled}
+          isResolveConnected={isIntegrationConnected}
+        />
+
         {hasSubtitles && (
           <SearchSection
             headerClassName={headerClassName}

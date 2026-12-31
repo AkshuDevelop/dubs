@@ -14,6 +14,10 @@ import { toast } from "@ui-sdk/react/toast";
 
 import { PillButton } from "@/components/kit";
 import { OutputSheet } from "@/components/panes/output/output-sheet";
+import {
+  SafeZoneOverlay,
+  type SafeZonePreset,
+} from "@/components/panes/output/safe-zone-overlay";
 import { FusionPresetEditor } from "@/components/panes/output/fusion-preset-editor";
 import { useCaptionPresets } from "@/components/panes/output/use-caption-presets";
 import { useResolveTemplates } from "@/components/panes/output/use-resolve-templates";
@@ -53,6 +57,8 @@ interface OutputPaneProps {
   isAdding: boolean;
   /** True once a send has completed for the current transcript. */
   justSent: boolean;
+  /** Optional safe-zone guide overlay drawn over the content region. */
+  safeZone?: SafeZonePreset;
   /**
    * The transcript region. It is passed in rather than rendered as a sibling
    * so the sheet can sit on top of it as a real overlay, which keeps the
@@ -77,6 +83,7 @@ export function OutputPane({
   onExport,
   isAdding,
   justSent,
+  safeZone = "off",
   children,
 }: OutputPaneProps) {
   const { t } = useTranslation();
@@ -352,6 +359,7 @@ export function OutputPane({
     <>
       <div data-region="output-content" className="relative flex min-h-0 flex-1 flex-col">
         {children}
+        <SafeZoneOverlay preset={safeZone} />
         {expanded && !sheetTarget && sheet}
       </div>
       {expanded && sheetTarget && createPortal(sheet, sheetTarget)}

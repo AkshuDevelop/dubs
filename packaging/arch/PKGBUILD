@@ -1,0 +1,135 @@
+# Maintainer: AkshuDevelop <https://github.com/AkshuDevelop/dubs>
+pkgname=dubs
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Fast, lightweight, local-first AI subtitles for DaVinci Resolve"
+arch=('x86_64')
+url="https://github.com/AkshuDevelop/dubs"
+license=('MIT')
+depends=(
+    'webkit2gtk-4.1'
+    'openssl'
+    'libayatana-appindicator'
+    'librsvg'
+    'ffmpeg'
+    'vulkan-icd-loader'
+)
+makedepends=(
+    'rust'
+    'cargo'
+    'nodejs'
+    'npm'
+    'cmake'
+    'clang'
+    'vulkan-headers'
+    'shaderc'
+    'spirv-headers'
+)
+optdepends=(
+    'vulkan-radeon: AMD GPU acceleration'
+    'vulkan-intel: Intel GPU acceleration'
+    'nvidia-utils: NVIDIA GPU acceleration'
+    'davinci-resolve: DaVinci Resolve Free'
+    'davinci-resolve-studio: DaVinci Resolve Studio'
+)
+install="${pkgname}.install"
+options=('!lto')
+source=(
+    "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
+    'dubs-launcher'
+)
+sha256sums=(
+    'SKIP'
+    'SKIP'
+)
+
+prepare() {
+    local _srcdir="${srcdir}/${pkgname}-${pkgver}"
+
+    cd "${_srcdir}/AutoSubs-App"
+    npm ci
+
+    cd "${_srcdir}/AutoSubs-App/src-tauri"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    local _srcdir="${srcdir}/${pkgname}-${pkgver}"
+
+    cd "${_srcdir}/AutoSubs-App"
+    npm run build:tauri-prep
+
+    cd "${_srcdir}/AutoSubs-App/src-tauri"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --release --locked --no-default-features --features linux
+}
+
+package() {
+    local _srcdir="${srcdir}/${pkgname}-${pkgver}"
+    local _resdir="${_srcdir}/AutoSubs-App/src-tauri/resources"
+    local _genlinux="${_srcdir}/AutoSubs-App/src-tauri/gen-resolve-linux"
+    local _icondir="${_srcdir}/AutoSubs-App/src-tauri/icons"
+
+    # Binary and Wayland-safe launcher wrapper
+    install -Dm755 "${_srcdir}/AutoSubs-App/src-tauri/target/release/dubs" \
+        "${pkgdir}/usr/bin/dubs"
+    install -Dm755 "${srcdir}/dubs-launcher" \
+        "${pkgdir}/usr/bin/dubs-launcher"
+
+    # Bundled runtime resources (models, Resolve bin template, Lua modules)
+    install -dm755 "${pkgdir}/usr/lib/dubs/resources"
+    if [ -d "${_resdir}/bundled-models" ]; then
+        cp -a "${_resdir}/bundled-models" "${pkgdir}/usr/lib/dubs/resources/"
+    fi
+    if [ -f "${_resdir}/caption-bin.drb" ]; then
+        install -Dm644 "${_resdir}/caption-bin.drb" \
+            "${pkgdir}/usr/lib/dubs/resources/caption-bin.drb"
+    fi
+    if [ -f "${_resdir}/AutoSubs.lua" ]; then
+        install -Dm644 "${_resdir}/AutoSubs.lua" \
+            "${pkgdir}/usr/lib/dubs/resources/DUBS.lua"
+    fi
+    if [ -f "${_resdir}/AutoSubs.bundled.lua" ]; then
+        install -Dm644 "${_resdir}/AutoSubs.bundled.lua" \
+            "${pkgdir}/usr/lib/dubs/resources/AutoSubs.bundled.lua"
+    fi
+    if [ -d "${_resdir}/modules" ]; then
+        cp -a "${_resdir}/modules" "${pkgdir}/usr/lib/dubs/resources/"
+    fi
+
+    # DaVinci Resolve launcher script and login autostart watcher
+    install -Dm644 "${_genlinux}/DUBS.lua" \
+        "${pkgdir}/opt/resolve/Fusion/Scripts/Utility/DUBS.lua"
+    install -Dm644 "${_genlinux}/com.akshudevelop.dubs.resolve-launcher.desktop" \
+        "${pkgdir}/etc/xdg/autostart/com.akshudevelop.dubs.resolve-launcher.desktop"
+
+    # Desktop entry pointing to dubs-launcher
+    install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/dubs.desktop" <<'EOF'
+[Desktop Entry]
+Categories=AudioVideo;Video;
+Comment=Fast, lightweight AI subtitles for DaVinci Resolve
+Exec=/usr/bin/dubs-launcher %u
+Icon=dubs
+Name=DUBS
+Terminal=false
+Type=Application
+EOF
+
+    # Application icons
+    install -Dm644 "${_icondir}/32x32.png" \
+        "${pkgdir}/usr/share/icons/hicolor/32x32/apps/dubs.png"
+    install -Dm644 "${_icondir}/128x128.png" \
+        "${pkgdir}/usr/share/icons/hicolor/128x128/apps/dubs.png"
+    install -Dm644 "${_icondir}/128x128@2x.png" \
+        "${pkgdir}/usr/share/icons/hicolor/256x256/apps/dubs.png"
+
+    # Licenses and notices
+    install -Dm644 "${_srcdir}/LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 "${_srcdir}/NOTICE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/NOTICE"
+    install -Dm644 "${_srcdir}/THIRD_PARTY_LICENSES.md" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/THIRD_PARTY_LICENSES.md"
+}

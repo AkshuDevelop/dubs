@@ -1,0 +1,28 @@
+_remove_stale_scriptlibs() {
+    getent passwd | while IFS=: read -r _ _ _ _ _ home _; do
+        [ -n "$home" ] || continue
+        rm -f "$home/.local/share/DaVinciResolve/Fusion/Scripts/AutoSubs.scriptlib" 2>/dev/null
+        rm -f "$home/.local/share/DaVinciResolve/Fusion/Scripts/DUBS.scriptlib" 2>/dev/null
+    done
+}
+
+_print_quickstart() {
+    cat <<'EOF'
+==> DUBS quick start (DaVinci Resolve Free & Studio):
+    1. Start DaVinci Resolve and open a project with a timeline.
+    2. Run Workspace -> Scripts -> Utility -> DUBS inside Resolve.
+    3. DUBS will launch automatically (or start it via `dubs-launcher`).
+       Both Resolve Free and Studio are supported out of the box without
+       enabling external scripting in Resolve preferences.
+EOF
+}
+
+post_install() {
+    _remove_stale_scriptlibs
+    _print_quickstart
+}
+
+post_upgrade() {
+    _remove_stale_scriptlibs
+    _print_quickstart
+}

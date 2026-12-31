@@ -805,8 +805,8 @@
     "editor": {
       "choose": "Choose an editor",
       "connect": {
-        "davinciTitle": "Open AutoSubs in Resolve",
-        "davinciBody": "Workspace › Scripts › AutoSubs, then come back here. Your timeline will show up on its own.",
+        "davinciTitle": "Open DUBS in Resolve",
+        "davinciBody": "Workspace › Scripts › DUBS, then come back here. Your timeline will show up on its own.",
         "premiereTitle": "Open Premiere Pro",
         "aftereffectsTitle": "Open After Effects",
         "adobeBody": "The AutoSubs extension connects on its own. Your timeline will show up here.",

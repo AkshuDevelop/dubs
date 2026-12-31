@@ -782,7 +782,7 @@
       "choose": "エディターを選択",
       "connect": {
         "davinciTitle": "ResolveでAutoSubsを開く",
-        "davinciBody": "Workspace › Scripts › AutoSubs を実行してから戻ってください。タイムラインが自動で表示されます。",
+        "davinciBody": "Workspace › Scripts › DUBS を実行してから戻ってください。タイムラインが自動で表示されます。",
         "premiereTitle": "Premiere Proを開く",
         "aftereffectsTitle": "After Effectsを開く",
         "adobeBody": "AutoSubs拡張機能は自動で接続します。タイムラインがここに表示されます。",

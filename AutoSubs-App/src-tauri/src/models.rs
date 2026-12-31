@@ -132,14 +132,40 @@ pub fn get_models_dir<R: Runtime>(app: AppHandle<R>) -> Result<PathBuf, String> 
     Ok(model_dir)
 }
 
+/// Returns candidate resource roots across Tauri's `resource_dir()`,
+/// package-relative `<exe_dir>/../lib/dubs/resources`, `/usr/lib/dubs/resources`,
+/// and `~/.local/lib/dubs/resources` (since `productName` is `"DUBS"` while
+/// Linux packages install resources under lowercase `lib/dubs/resources`).
+pub fn resource_dir_candidates(tauri_resource_dir: Option<PathBuf>) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(dir) = tauri_resource_dir {
+        candidates.push(dir.join("resources"));
+        candidates.push(dir);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bin_dir) = exe.parent() {
+            if let Some(prefix) = bin_dir.parent() {
+                candidates.push(prefix.join("lib").join("dubs").join("resources"));
+            }
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        candidates.push(PathBuf::from("/usr/lib/dubs/resources"));
+        if let Some(home) = dirs::home_dir() {
+            candidates.push(home.join(".local").join("lib").join("dubs").join("resources"));
+        }
+    }
+    candidates
+}
+
 /// Locates the read-only bundled-models directory inside app resources.
 pub fn get_bundled_models_dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
-    let resource_dir = app.path().resource_dir().ok()?;
-    let candidates = [
-        resource_dir.join("resources").join(BUNDLED_MODELS_SUBDIR),
-        resource_dir.join(BUNDLED_MODELS_SUBDIR),
-    ];
-    candidates.into_iter().find(|p| p.is_dir())
+    let tauri_dir = app.path().resource_dir().ok();
+    resource_dir_candidates(tauri_dir)
+        .into_iter()
+        .map(|base| base.join(BUNDLED_MODELS_SUBDIR))
+        .find(|p| p.is_dir())
 }
 
 /// Returns available free bytes on the filesystem containing `path` (or its

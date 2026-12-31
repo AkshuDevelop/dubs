@@ -26,40 +26,15 @@ use crate::transcript_types::{Segment, Transcript};
 use crate::transcription_api::{FrontendTranscribeOptions, transcribe_audio};
 use transcription_engine::TextDensity;
 
-/// Transcription model identifiers accepted by `--model`, grouped by family and
-/// ordered best-first within each group. Hardcoded here because the model catalog
-/// currently lives only in the frontend (`AutoSubs-App/src/lib/models.ts`); when
-/// that catalog moves to the backend this should be sourced from it instead.
-const MODELS: &[&str] = &[
-    // Whisper
-    "tiny",
-    "tiny.en",
-    "base",
-    "base.en",
-    "small",
-    "small.en",
-    "medium",
-    "medium.en",
-    "large-v3-turbo",
-    "large-v3",
-    // Parakeet
-    "parakeet",
-    // GigaAM
-    "gigaam-v3",
-    "gigaam-v4-ctc",
-    "gigaam-multilingual",
-    // Omni-ASR
-    "omni-asr-1b-ctc",
-    // Moonshine
-    "moonshine-tiny",
-    "moonshine-base",
-    "moonshine-tiny-ar",
-    "moonshine-tiny-zh",
-    "moonshine-tiny-ja",
-    "moonshine-tiny-ko",
-    "moonshine-tiny-uk",
-    "moonshine-tiny-vi",
-];
+/// Returns all transcription model IDs from the compile-time manifest
+/// (`AutoSubs-App/models.json`), keeping CLI output in sync with the GUI.
+fn available_models() -> Vec<&'static str> {
+    transcription_engine::manifest::MANIFEST
+        .models
+        .iter()
+        .map(|m| m.id.as_str())
+        .collect()
+}
 
 /// True when the app was launched with CLI arguments, meaning "run headless,
 /// don't open a window". Checked against raw `argv` *before* the Tauri app is
@@ -121,7 +96,7 @@ pub async fn run<R: Runtime>(app: AppHandle<R>) -> ! {
 
     // `--list-models`: print the known model identifiers (one per line) and exit.
     if arg_flag(&matches, "list-models") {
-        for model in MODELS {
+        for model in available_models() {
             println!("{model}");
         }
         flush_and_exit(0);

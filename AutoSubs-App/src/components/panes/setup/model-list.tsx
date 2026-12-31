@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { useTranslation } from "react-i18next"
 import { IconButton, Input, Label, PillButton, Readout, Slab, TickMeter, Progress, Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger, Tooltip } from "@/components/kit"
 import { Model } from "@/types"
-import { compareModels, modelLabel, modelSupportsLanguage, type ModelSort } from "@/lib/models"
+import { compareModels, modelBadge, modelDescription, modelLabel, modelSupportsLanguage, type ModelSort } from "@/lib/models"
 import { classifyHardwareFit, hardwareFitLabel, type HardwareProfile, type ModelFit } from "@/lib/hardware-fit"
 import { fileNameOf, resolveImportedModelName } from "@/lib/imported-models"
 import { ImportModelDialog, pickWhisperModelFile, type PendingImport } from "@/components/dialogs/import-model-dialog"
@@ -150,8 +150,8 @@ export function ModelList({
       return (
         modelLabel(model, t).toLowerCase().includes(query) ||
         model.value.toLowerCase().includes(query) ||
-        (model.description && t(model.description).toLowerCase().includes(query)) ||
-        t(model.badge).toLowerCase().includes(query) ||
+        modelDescription(model, t).toLowerCase().includes(query) ||
+        modelBadge(model, t).toLowerCase().includes(query) ||
         Boolean(info?.displayName?.toLowerCase().includes(query))
       )
     }
@@ -239,7 +239,7 @@ export function ModelList({
     const isBest = index === 0 && !model.importedPath && activeFilter === "language" && activeSort === "recommended" && !searchQuery
     const details = model.importedPath
       ? fileNameOf(model.importedPath)
-      : [model.description ? t(model.description) : null, t("modelStatus.ramShort", { size: formatRam(model.ramMb) })]
+      : [modelDescription(model, t) || null, t("modelStatus.ramShort", { size: formatRam(model.ramMb) })]
           .filter(Boolean)
           .join(" · ")
     const note = compatible ? details : `${t("models.filters.incompatible")} · ${details}`
@@ -291,8 +291,8 @@ export function ModelList({
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="min-w-0 truncate text-[15px] leading-none font-medium">{modelLabel(model, t)}</span>
             {isBest && <ModelTag featured>{t("models.bestPick")}</ModelTag>}
-            {model.languageSupport.kind === "single_language" && (
-              <ModelTag>{t(model.badge)}</ModelTag>
+            {model.languageSupport.kind === "single_language" && modelBadge(model, t) && (
+              <ModelTag>{modelBadge(model, t)}</ModelTag>
             )}
             {fit && (
               <span
@@ -463,13 +463,13 @@ export function ModelList({
           <div className="flex items-center justify-between gap-3">
             <Label dot="signal" className="min-w-0 truncate">
               {t("models.inUse")}
-              {current.languageSupport.kind === "single_language" && ` · ${t(current.badge)}`}
+              {current.languageSupport.kind === "single_language" && modelBadge(current, t) && ` · ${modelBadge(current, t)}`}
             </Label>
             <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
               {current.size} · {formatRam(current.ramMb)}
             </span>
           </div>
-          <Readout size={40}>{modelLabel(current, t)}</Readout>
+          <Readout size={32} className="truncate">{modelLabel(current, t)}</Readout>
           {(current.accuracy != null || current.speed != null) && (
             <div className="grid grid-cols-2 gap-5">
               {current.accuracy != null && (
@@ -659,7 +659,7 @@ function AuxiliaryModelRow({ model, onDelete }: { model: Model; onDelete: () => 
       <div className="flex items-center gap-3.5">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <p className="min-w-0 break-words text-[15px] font-medium">{label}</p>
-          <ModelTag>{t(model.badge)}</ModelTag>
+          {modelBadge(model, t) && <ModelTag>{modelBadge(model, t)}</ModelTag>}
           {model.unused && <ModelTag>{t("models.manage.unused")}</ModelTag>}
         </div>
         <span className="grid w-20 shrink-0 items-center justify-items-end">

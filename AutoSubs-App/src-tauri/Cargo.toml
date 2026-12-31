@@ -84,6 +84,7 @@ windows-sys = { version = "0.61", features = [
 
 [features]
 default = ["linux"]
+custom-protocol = ["tauri/custom-protocol"]
 windows = ["transcription-engine/windows"]
 linux = ["transcription-engine/linux"]
 linux-cpu = ["transcription-engine/linux-cpu"]

@@ -782,7 +782,7 @@
       "choose": "选择编辑器",
       "connect": {
         "davinciTitle": "在 Resolve 中打开 AutoSubs",
-        "davinciBody": "运行 Workspace › Scripts › AutoSubs，然后回到这里。时间线会自动显示。",
+        "davinciBody": "运行 Workspace › Scripts › DUBS，然后回到这里。时间线会自动显示。",
         "premiereTitle": "打开 Premiere Pro",
         "aftereffectsTitle": "打开 After Effects",
         "adobeBody": "AutoSubs 扩展会自动连接。时间线将显示在这里。",

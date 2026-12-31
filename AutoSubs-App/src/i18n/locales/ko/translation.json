@@ -782,7 +782,7 @@
       "choose": "편집기 선택",
       "connect": {
         "davinciTitle": "Resolve에서 AutoSubs 열기",
-        "davinciBody": "Workspace › Scripts › AutoSubs 실행 후 돌아오세요. 타임라인이 자동으로 표시됩니다.",
+        "davinciBody": "Workspace › Scripts › DUBS 실행 후 돌아오세요. 타임라인이 자동으로 표시됩니다.",
         "premiereTitle": "Premiere Pro 열기",
         "aftereffectsTitle": "After Effects 열기",
         "adobeBody": "AutoSubs 확장 프로그램이 자동으로 연결됩니다. 타임라인이 여기에 표시됩니다.",

@@ -22,7 +22,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -65,7 +65,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -107,7 +107,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -150,7 +150,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -195,7 +195,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -235,7 +235,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -275,7 +275,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -315,7 +315,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -355,7 +355,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -395,7 +395,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -436,7 +436,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -476,7 +476,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -518,7 +518,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -559,7 +559,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -599,7 +599,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -640,7 +640,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -681,7 +681,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -726,7 +726,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -768,7 +768,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -813,7 +813,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -854,7 +854,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -896,7 +896,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -937,7 +937,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -977,7 +977,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1017,7 +1017,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1057,7 +1057,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1098,7 +1098,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1139,7 +1139,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1179,7 +1179,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1219,7 +1219,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1260,7 +1260,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1301,7 +1301,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1341,7 +1341,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1381,7 +1381,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1421,7 +1421,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1461,7 +1461,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1501,7 +1501,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1542,7 +1542,7 @@
         "ramMb": 256,
         "accuracy": 4,
         "speed": 5,
-        "image": "tinyasr.png",
+        "image": "hummingbird.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1619,7 +1619,7 @@
         "ramMb": 750,
         "accuracy": 3.5,
         "speed": 5,
-        "image": "canary.png",
+        "image": "parrot.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -1963,7 +1963,7 @@
         "ramMb": 2560,
         "accuracy": 4.5,
         "speed": 4,
-        "image": "qwen.png",
+        "image": "panda.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -2072,7 +2072,7 @@
         "ramMb": 3584,
         "accuracy": 4.5,
         "speed": 3.5,
-        "image": "canary.png",
+        "image": "parrot.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -2136,7 +2136,7 @@
         "ramMb": 5120,
         "accuracy": 5,
         "speed": 3,
-        "image": "qwen.png",
+        "image": "panda.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [
@@ -2205,7 +2205,7 @@
         "ramMb": 5632,
         "accuracy": 5,
         "speed": 2.5,
-        "image": "canary.png",
+        "image": "parrot.png",
         "languageSupport": {
           "kind": "restricted",
           "languages": [

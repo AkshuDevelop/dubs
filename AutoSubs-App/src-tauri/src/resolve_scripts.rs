@@ -141,21 +141,25 @@ fn install<R: tauri::Runtime>(app: &tauri::AppHandle<R>, create_tree: bool) -> R
     // quits (or until Utility > AutoSubs takes over and stops it).
     remove_startup_scriptlib(&scripts_root);
 
-    // The resource dir contains the bundled `resources/` tree; tolerate both
-    // `resource_dir/resources` and a flat layout.
-    let resource_dir = app
-        .path()
-        .resource_dir()
-        .map_err(|e| format!("resource_dir: {e}"))?;
-    let resources_folder = [resource_dir.join("resources"), resource_dir.clone()]
+    // The resource dir contains the bundled `resources/` tree; tolerate Tauri's
+    // `resource_dir/resources`, a flat layout, and lowercase `lib/dubs/resources`
+    // used by Linux system/user installs (where `productName` is "DUBS").
+    let tauri_resource_dir = app.path().resource_dir().ok();
+    let resources_folder = crate::models::resource_dir_candidates(tauri_resource_dir.clone())
         .into_iter()
         .find(|p| p.join("modules").join("bootstrap.lua").is_file())
         .ok_or_else(|| {
             format!(
                 "modules/bootstrap.lua not found under {}",
-                resource_dir.display()
+                tauri_resource_dir
+                    .as_deref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|| "<unknown>".to_string())
             )
         })?;
+    let template_root = tauri_resource_dir
+        .filter(|d| d.join(BUNDLED_TEMPLATE).is_file() || d.join(PLAIN_TEMPLATE).is_file())
+        .unwrap_or_else(|| resources_folder.clone());
 
     let app_executable = app_executable_path()
         .ok_or_else(|| "could not determine app executable path".to_string())?;
@@ -176,9 +180,10 @@ fn install<R: tauri::Runtime>(app: &tauri::AppHandle<R>, create_tree: bool) -> R
         Err(_) => b"nil".to_vec(),
     };
 
+    let (template_base, template_rel) = launcher_template(&template_root);
     write_template(
-        &resource_dir,
-        launcher_template(&resource_dir),
+        &template_base,
+        template_rel,
         &scripts_root.join("Utility").join("DUBS.lua"),
         &resources_bytes,
         &executable_bytes,
@@ -194,13 +199,23 @@ fn install<R: tauri::Runtime>(app: &tauri::AppHandle<R>, create_tree: bool) -> R
 }
 
 /// The launcher template to install: inlined modules when the build made them.
-fn launcher_template(resource_dir: &Path) -> &'static str {
-    if resource_dir.join(BUNDLED_TEMPLATE).is_file() {
-        BUNDLED_TEMPLATE
-    } else {
-        tracing::warn!("{BUNDLED_TEMPLATE} missing, installing the launcher without inlined modules");
-        PLAIN_TEMPLATE
+fn launcher_template(template_root: &Path) -> (PathBuf, &'static str) {
+    if template_root.join(BUNDLED_TEMPLATE).is_file() {
+        return (template_root.to_path_buf(), BUNDLED_TEMPLATE);
     }
+    if template_root.join("AutoSubs.bundled.lua").is_file() {
+        return (template_root.to_path_buf(), "AutoSubs.bundled.lua");
+    }
+    if template_root.join(PLAIN_TEMPLATE).is_file() {
+        tracing::warn!("{BUNDLED_TEMPLATE} missing, installing the launcher without inlined modules");
+        return (template_root.to_path_buf(), PLAIN_TEMPLATE);
+    }
+    if template_root.join("DUBS.lua").is_file() {
+        tracing::warn!("{BUNDLED_TEMPLATE} missing, installing DUBS.lua template");
+        return (template_root.to_path_buf(), "DUBS.lua");
+    }
+    tracing::warn!("{BUNDLED_TEMPLATE} missing, installing the launcher without inlined modules");
+    (template_root.to_path_buf(), PLAIN_TEMPLATE)
 }
 
 /// Delete the startup scriptlib 3.10.0 installed into the Scripts root.
@@ -430,10 +445,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!("autosubs-template-{}", std::process::id()));
         fs::create_dir_all(root.join("resources")).unwrap();
         fs::write(root.join(PLAIN_TEMPLATE), b"plain").unwrap();
-        assert_eq!(launcher_template(&root), PLAIN_TEMPLATE);
+        assert_eq!(launcher_template(&root).1, PLAIN_TEMPLATE);
 
         fs::write(root.join(BUNDLED_TEMPLATE), b"bundled").unwrap();
-        assert_eq!(launcher_template(&root), BUNDLED_TEMPLATE);
+        assert_eq!(launcher_template(&root).1, BUNDLED_TEMPLATE);
         fs::remove_dir_all(&root).unwrap();
     }
 

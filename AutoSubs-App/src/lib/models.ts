@@ -24,10 +24,16 @@ interface ManifestUi {
   languageSupport: Model["languageSupport"];
 }
 
+interface ManifestInfo {
+  displayName?: string;
+  bestFor?: string;
+}
+
 interface ManifestModel {
   id: string;
   engine: string;
   ui: ManifestUi;
+  info?: ManifestInfo;
 }
 
 interface ManifestLicense {
@@ -54,9 +60,9 @@ interface ManifestFile {
 
 const manifest = manifestData as unknown as ManifestFile;
 
-/** Map a model id to its i18n key base (e.g. "tiny.en" -> "tiny_en"). */
+/** Map a model id to its i18n key base (e.g. "tiny.en" -> "tiny_en", "tinyasr:en-es-it-pt" -> "tinyasr_en_es_it_pt"). */
 function i18nBase(id: string): string {
-  return id.replace(/[.-]/g, "_");
+  return id.replace(/[.:-]/g, "_");
 }
 
 /**
@@ -116,13 +122,15 @@ export type ModelSort = "recommended" | "accuracy" | "speed";
  */
 export function compareModels(a: Model, b: Model, language: string, sort: ModelSort = "recommended"): number {
   const proven = (m: Model) => (language !== "auto" && m.bestFor.includes(language) ? 1 : 0);
+  // Combined accuracy + performance (speed) score: 60% accuracy, 40% speed.
+  const combinedScore = (m: Model) => (m.accuracy ?? 0) * 0.6 + (m.speed ?? 0) * 0.4;
 
   const keys: Array<(m: Model) => number> =
     sort === "speed"
       ? [(m) => -(m.speed ?? 0), (m) => -proven(m), (m) => -(m.accuracy ?? 0), (m) => m.ramMb]
       : sort === "accuracy"
         ? [(m) => -(m.accuracy ?? 0), (m) => -proven(m), (m) => -(m.speed ?? 0), (m) => m.ramMb]
-        : [(m) => -(m.accuracy ?? 0), (m) => -proven(m), (m) => -(m.speed ?? 0), (m) => m.ramMb];
+        : [(m) => -combinedScore(m), (m) => -proven(m), (m) => -(m.accuracy ?? 0), (m) => -(m.speed ?? 0), (m) => m.ramMb];
 
   for (const key of keys) {
     const diff = key(a) - key(b);
@@ -155,13 +163,45 @@ export function withImportedModels(imported: ImportedModel[], builtIn: Model[] =
   return [...builtIn, ...imported.map(importedModelToModel)];
 }
 
+const MANIFEST_INFO_BY_ID = new Map<string, ManifestInfo>(
+  manifest.models.map((m) => [m.id, m.info ?? {}]),
+);
+
 /**
- * A model's display name. Built-in labels are i18n keys; an imported model's
- * label is the name the user gave it, which must not go through `t` (a colon
- * or dot in it would be read as a namespace or key path).
+ * A model's display name. Built-in labels are i18n keys; if the locale file
+ * doesn't define a key for a newer model (e.g. TinyASR or GGUF models), fall
+ * back to `info.displayName` from `models.json` instead of showing the raw key.
+ * Imported models use the user's own label directly.
  */
 export function modelLabel(model: Model, t: (key: string) => string): string {
-  return model.importedPath ? model.label : t(model.label);
+  if (model.importedPath) return model.label;
+  const translated = t(model.label);
+  if (translated && translated !== model.label && !translated.endsWith(".label")) return translated;
+  return MANIFEST_INFO_BY_ID.get(model.value)?.displayName ?? model.value;
+}
+
+/**
+ * A model's short description, falling back to `info.bestFor` from
+ * `models.json` when the locale file does not define a description key.
+ */
+export function modelDescription(model: Model, t: (key: string) => string): string {
+  if (!model.description) return MANIFEST_INFO_BY_ID.get(model.value)?.bestFor ?? "";
+  const translated = t(model.description);
+  if (translated && translated !== model.description && !translated.endsWith(".description")) return translated;
+  return MANIFEST_INFO_BY_ID.get(model.value)?.bestFor ?? "";
+}
+
+/**
+ * A model's short badge text (e.g. "English" for single-language models),
+ * falling back cleanly instead of returning a raw i18n key.
+ */
+export function modelBadge(model: Model, t: (key: string) => string): string {
+  const translated = t(model.badge);
+  if (translated && translated !== model.badge && !translated.endsWith(".badge")) return translated;
+  if (model.languageSupport.kind === "single_language") {
+    return model.languageSupport.language.toUpperCase();
+  }
+  return "";
 }
 
 /**

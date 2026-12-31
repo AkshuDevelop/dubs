@@ -802,7 +802,7 @@
       "choose": "Выберите редактор",
       "connect": {
         "davinciTitle": "Откройте AutoSubs",
-        "davinciBody": "Workspace › Scripts › AutoSubs в Resolve, затем вернитесь сюда. Таймлайн появится сам.",
+        "davinciBody": "Workspace › Scripts › DUBS в Resolve, затем вернитесь сюда. Таймлайн появится сам.",
         "premiereTitle": "Откройте Premiere Pro",
         "aftereffectsTitle": "Откройте After Effects",
         "adobeBody": "Расширение AutoSubs подключится само. Ваш таймлайн появится здесь.",

@@ -37,7 +37,6 @@
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.icns",
       "icons/icon.ico"
     ],
     "resources": [
@@ -99,7 +98,7 @@
         {
           "name": "model",
           "short": "m",
-          "description": "Transcription model: a Whisper size (tiny, base, small, medium, large-v3, large-v3-turbo, plus .en variants), parakeet, or a moonshine variant (moonshine-tiny, moonshine-base, ...). Downloaded automatically if missing. Default: small. See --list-models.",
+          "description": "Transcription model ID (e.g. tinyasr:en-es-it-pt, parakeet-unified-en-0.6b). See --list-models.",
           "takesValue": true
         },
         {
@@ -164,10 +163,6 @@
           "description": "Disable GPU acceleration (CPU only)."
         },
         {
-          "name": "no-dtw",
-          "description": "Disable Whisper word refinement (DTW word timestamps)."
-        },
-        {
           "name": "no-vad",
           "description": "Disable Speech Detection (VAD); use if words are missed."
         },
@@ -205,12 +200,6 @@
           "description": "Custom prompt to guide transcription.",
           "takesValue": true
         }
-      ]
-    },
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFENjNBQjZFRkVCQTQxQTkKUldTcFFiciticXRqcmZtTlRWRzdnSHhBMFVNZkxvOGFRZThXdXFNQjFzakxqNDF0bUFyWkhwckUK",
-      "endpoints": [
-        "https://github.com/AkshuDevelop/dubs/releases/latest/download/latest.json"
       ]
     }
   }

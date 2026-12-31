@@ -3,7 +3,6 @@ import { FileAudio, Files, RotateCcw, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLiveReformat } from "@/hooks/use-live-reformat";
 import { PaneHeader } from "@/components/shared/pane-header";
-import { TitlebarUpdateStatus } from "@/components/panes/setup/update-status";
 import { FormatSection, useFormatPreview } from "@/components/panes/setup/format-section";
 import { useModels } from "@/contexts/ModelsContext";
 import { useTranscriptionRun } from "@/contexts/TranscriptionRunContext";
@@ -147,7 +146,7 @@ export function SetupPane() {
       <PaneHeader
         side="left"
         region="setup-header"
-        title={<TitlebarUpdateStatus />}
+        title={<span>DUBS</span>}
         actions={<SettingsActions />}
         scrolled={scrolled}
       />

@@ -3,14 +3,13 @@ import { ChevronDown, ChevronUp, Check, MonitorIcon, RotateCcw } from "lucide-re
 import { useTranslation } from "react-i18next";
 import { Label, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Slab } from "@/components/kit";
 import { useResolve } from "@/contexts/ResolveContext";
-import { useAdobe } from "@/contexts/AdobeContext";
 import {
   useIntegration,
   type Integration,
 } from "@/contexts/IntegrationContext";
 import { cn } from "@/lib/utils";
 
-export type Editor = Exclude<Integration, "standalone">;
+export type Editor = "davinci";
 
 export interface EditorInfo {
   productName: string;
@@ -27,13 +26,6 @@ export interface EditorInfo {
 function useEditors(): Record<Editor, EditorInfo> {
   const { t } = useTranslation();
   const { timelineInfo: resolveTimeline, refresh: refreshResolve } = useResolve();
-  const {
-    premiereTimeline,
-    afterEffectsTimeline,
-    isPremiereConnected,
-    isAfterEffectsConnected,
-    refresh: refreshAdobe,
-  } = useAdobe();
   const isResolveConnected = Boolean(resolveTimeline?.timelineId);
 
   return {
@@ -50,32 +42,6 @@ function useEditors(): Record<Editor, EditorInfo> {
         : t("titlebar.resolve.tooltip.openResolve"),
       refresh: refreshResolve,
     },
-    premiere: {
-      productName: t("titlebar.premiere.productName"),
-      logo: "/premiere-logo.png",
-      connected: isPremiereConnected,
-      timelineName: premiereTimeline?.name,
-      description: t("titlebar.premiere.description"),
-      connectedText: t("titlebar.premiere.tooltip.connected"),
-      disconnectedText: t("titlebar.premiere.tooltip.disconnected"),
-      helperText: isPremiereConnected
-        ? t("titlebar.premiere.tooltip.canGetAudio")
-        : t("titlebar.premiere.tooltip.openPremiere"),
-      refresh: refreshAdobe,
-    },
-    aftereffects: {
-      productName: t("titlebar.aftereffects.productName"),
-      logo: "/aftereffects-logo.png",
-      connected: isAfterEffectsConnected,
-      timelineName: afterEffectsTimeline?.name,
-      description: t("titlebar.aftereffects.description"),
-      connectedText: t("titlebar.aftereffects.tooltip.connected"),
-      disconnectedText: t("titlebar.aftereffects.tooltip.disconnected"),
-      helperText: isAfterEffectsConnected
-        ? t("titlebar.aftereffects.tooltip.canGetAudio")
-        : t("titlebar.aftereffects.tooltip.openAfterEffects"),
-      refresh: refreshAdobe,
-    },
   };
 }
 
@@ -87,7 +53,7 @@ function useEditors(): Record<Editor, EditorInfo> {
 export function useActiveEditor() {
   const editors = useEditors();
   const { selectedIntegration, setSelectedIntegration } = useIntegration();
-  const active = selectedIntegration === "standalone" ? null : editors[selectedIntegration];
+  const active = selectedIntegration === "standalone" ? null : editors.davinci;
   return { editors, active, selectedIntegration, setSelectedIntegration };
 }
 
@@ -213,14 +179,10 @@ export function EditorConnectCardView({ editors, active, selected, onSelect, cla
   const { t } = useTranslation();
   const { isRefreshing, refresh } = useRefresh(active);
 
-  const editor = selected === "standalone" ? null : selected;
+  const editor = selected === "standalone" ? null : "davinci";
   const status = active?.connected ? active.connectedText : t("workspace.editor.connect.notConnected");
   const title = editor ? t(`workspace.editor.connect.${editor}Title`) : t("workspace.editor.choose");
-  const body = editor === "davinci"
-    ? t("workspace.editor.connect.davinciBody")
-    : editor
-      ? t("workspace.editor.connect.adobeBody")
-      : null;
+  const body = editor ? t("workspace.editor.connect.davinciBody") : null;
 
   return (
     <Slab

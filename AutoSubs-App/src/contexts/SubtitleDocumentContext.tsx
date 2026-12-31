@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 import { Subtitle, Speaker, Settings } from '@/types';
 import { useResolve } from '@/contexts/ResolveContext';
-import { useAdobe } from '@/contexts/AdobeContext';
 import { useIntegration, type Integration } from '@/contexts/IntegrationContext';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
@@ -146,10 +145,8 @@ export function SubtitleDocumentProvider({ children }: { children: React.ReactNo
   subtitlesRef.current = subtitles;
   speakersRef.current = speakers;
   const { timelineInfo: resolveTimeline } = useResolve();
-  const { timelineInfo: adobeTimeline } = useAdobe();
   const { selectedIntegration } = useIntegration();
-  const isAdobeActive = selectedIntegration === "premiere" || selectedIntegration === "aftereffects";
-  const timelineInfo = isAdobeActive ? adobeTimeline : resolveTimeline;
+  const timelineInfo = resolveTimeline;
 
   // Load subtitles when timelineId or fileInput changes
   const loadSubtitles = useCallback(async (audioInputMode: "file" | "timeline", fileInput: string | null, timelineId: string) => {

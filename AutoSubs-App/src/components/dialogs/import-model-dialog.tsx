@@ -1,6 +1,5 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
 import { message, open } from "@tauri-apps/plugin-dialog";
 import type { TFunction } from "i18next";
 import { PillButton, Dialog, DialogContent, DialogDescription, DialogActions, DialogHeader, DialogTitle, Input } from "@/components/kit";
@@ -36,13 +35,8 @@ export async function inspectWhisperModel(
   t: TFunction,
   title: string,
 ): Promise<WhisperModelInfo | null> {
-  try {
-    return await invoke<WhisperModelInfo>("inspect_whisper_model", { path });
-  } catch (error) {
-    const key = ERROR_KEYS[String(error)] ?? "models.imported.errors.unreadable";
-    await message(t(key, { path }), { title, kind: "error" });
-    return null;
-  }
+  await message(t(ERROR_KEYS.model_file_not_ggml, { path }), { title, kind: "error" });
+  return null;
 }
 
 /** Ask for a `.bin` file and check its header. Null when cancelled or rejected. */

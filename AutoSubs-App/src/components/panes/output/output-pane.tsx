@@ -213,14 +213,8 @@ export function OutputPane({
   const needsStyleChoice = isResolve && !styleIsAvailable;
 
   const summaryParts: string[] = [];
-  if (!isResolve && !isStandalone) {
-    summaryParts.push(
-      selectedIntegration === "aftereffects" ? "After Effects" : "Premiere Pro",
-    );
-  } else {
-    summaryParts.push(trackLabel || t("captions.track.none"));
-    summaryParts.push(styleLabel);
-  }
+  summaryParts.push(trackLabel || t("captions.track.none"));
+  summaryParts.push(styleLabel);
   if (speakers.length > 1) {
     summaryParts.push(t("captions.speakerCount", { count: speakers.length }));
   }

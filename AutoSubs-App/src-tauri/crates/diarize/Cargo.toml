@@ -22,7 +22,6 @@ ort-ndarray = { package = "ndarray", version = "0.17" }
 
 [features]
 default = []
-coreml = ["ort/coreml"]
 directml = ["ort/directml"]
 load-dynamic = ["ort/load-dynamic"]
 

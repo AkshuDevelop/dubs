@@ -5,11 +5,7 @@ use serde_json::json;
 use std::time::Duration;
 use tauri::{Manager, RunEvent};
 use tauri::Emitter; // for app.emit
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering as AtomicOrdering};
-use std::sync::Arc;
-use tokio::sync::Notify;
-use tauri_plugin_updater::UpdaterExt;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 
 // Import plugins
 use tauri_plugin_fs::init as fs_plugin;
@@ -31,9 +27,7 @@ mod logging;
 mod resolve_bridge;
 mod resolve_scripts;
 mod resolve_launcher;
-mod adobe_bridge;
 mod cli;
-#[cfg(target_os = "macos")]
 
 // Include integration-like tests that need crate visibility
 #[cfg(test)]
@@ -237,13 +231,6 @@ async fn ensure_resolve_server_is_current(app_version: &str) {
     );
 }
 
-struct InstallSignal(Arc<Notify>);
-
-#[tauri::command]
-fn trigger_install_update(state: tauri::State<InstallSignal>) {
-    state.0.notify_one();
-}
-
 /// Build the main GUI window programmatically.
 ///
 /// The window is intentionally NOT declared in `tauri.conf.json`: a config-defined
@@ -261,33 +248,14 @@ fn trigger_install_update(state: tauri::State<InstallSignal>) {
 /// is being enlarged, before the web content has re-laid-out to fill it. The
 /// frontend keeps this in sync when the user switches theme.
 fn create_main_window(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWindow> {
-    #[allow(unused_mut)]
-    let mut builder =
+    let builder =
         tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
             .title("DUBS")
             .inner_size(780.0, 700.0)
             .decorations(true)
             .accept_first_mouse(true)
-            .visible(false);
-
-    #[cfg(target_os = "macos")]
-    {
-        // Empty native title for the overlay title bar (no centered text), set
-        // at creation so we don't need a post-creation set_title that would
-        // trigger an AppKit relayout. Traffic-light position is left to Tauri's
-        // built-in `traffic_light_position`.
-        builder = builder
-            .title("")
-            .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .traffic_light_position(tauri::LogicalPosition::new(16.0_f64, 25.0_f64));
-    }
-
-    // `zoom_hotkeys_enabled` is only available off macOS without the
-    // `macos-private-api` feature; matches the old config's `zoomHotkeysEnabled`.
-    #[cfg(not(target_os = "macos"))]
-    {
-        builder = builder.zoom_hotkeys_enabled(true);
-    }
+            .visible(false)
+            .zoom_hotkeys_enabled(true);
 
     // The window is still hidden here, so the colour lands before first paint.
     let window = builder.build()?;
@@ -306,79 +274,7 @@ fn create_main_window(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWin
     })) {
         tracing::warn!("Failed to set native window theme: {}", e);
     }
-    #[cfg(target_os = "macos")]
-    install_smooth_zoom(&window);
     Ok(window)
-}
-
-/// Route the title-bar double-click / zoom button through a non-blocking
-/// animation so the web content re-lays-out on every frame of the zoom.
-///
-/// AppKit's own `zoom:` animates with a blocking `setFrame:display:animate:`
-/// loop on the main thread; WKWebView's layer commits from the web process
-/// can't be delivered while it spins, so the page only catches up once the
-/// animation ends (blank strip when growing, stale content snapping when
-/// shrinking). Driving the same frame change through the `animator` proxy
-/// runs it from the run loop instead, so each step is followed by a layout.
-#[cfg(target_os = "macos")]
-fn install_smooth_zoom(window: &tauri::WebviewWindow) {
-    use objc2::runtime::{AnyClass, AnyObject, Sel};
-    use objc2_app_kit::{NSAnimatablePropertyContainer, NSAnimationContext, NSWindow};
-    use objc2_foundation::NSRect;
-    use std::sync::Mutex;
-
-    // Frame to restore on the next zoom after we expanded to the screen.
-    static SAVED_FRAME: Mutex<Option<NSRect>> = Mutex::new(None);
-
-    fn rect_eq(a: NSRect, b: NSRect) -> bool {
-        (a.origin.x - b.origin.x).abs() < 1.0
-            && (a.origin.y - b.origin.y).abs() < 1.0
-            && (a.size.width - b.size.width).abs() < 1.0
-            && (a.size.height - b.size.height).abs() < 1.0
-    }
-
-    extern "C-unwind" fn zoom(this: &NSWindow, _sel: Sel, _sender: *mut AnyObject) {
-        let Some(screen) = this.screen() else { return };
-        let standard = screen.visibleFrame();
-        let current = this.frame();
-
-        let mut saved = SAVED_FRAME.lock().unwrap_or_else(|e| e.into_inner());
-        let target = match saved.take() {
-            Some(previous) if rect_eq(current, standard) => previous,
-            _ => {
-                if !rect_eq(current, standard) {
-                    *saved = Some(current);
-                }
-                standard
-            }
-        };
-        drop(saved);
-
-        // Same duration AppKit would use for its own (blocking) zoom animation.
-        let duration = this.animationResizeTime(target);
-        NSAnimationContext::beginGrouping();
-        NSAnimationContext::currentContext().setDuration(duration);
-        this.animator().setFrame_display(target, true);
-        NSAnimationContext::endGrouping();
-    }
-
-    let ns_window = match window.ns_window() {
-        Ok(ptr) => ptr,
-        Err(e) => {
-            tracing::warn!("Failed to get NSWindow for zoom override: {}", e);
-            return;
-        }
-    };
-
-    unsafe {
-        let obj: &AnyObject = &*(ns_window as *const AnyObject);
-        let cls: *const AnyClass = obj.class();
-        let imp: objc2::runtime::Imp =
-            std::mem::transmute(zoom as extern "C-unwind" fn(&NSWindow, Sel, *mut AnyObject));
-        // Added to tao's NSWindow subclass, so it overrides NSWindow's default.
-        // Returns false if a previous call already added it, which is fine.
-        objc2::ffi::class_addMethod(cls as *mut AnyClass, objc2::sel!(zoom:), imp, c"v@:@".as_ptr());
-    }
 }
 
 #[tauri::command]
@@ -416,7 +312,6 @@ fn main() {
     }
 
     let mut builder = tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_os::init())
         .plugin(StoreBuilder::default().build())
@@ -461,11 +356,6 @@ fn main() {
             crate::logging::init_logging(&app.handle());
 
             if headless {
-                // Headless/CLI: never create a window. Hide the macOS dock icon so a
-                // CLI run is fully invisible, then run the subcommand and exit.
-                #[cfg(target_os = "macos")]
-                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     cli::run(handle).await;
@@ -476,8 +366,6 @@ fn main() {
             // GUI mode: create the main window programmatically (see create_main_window
             // for why it isn't declared in tauri.conf.json).
             create_main_window(app.handle())?;
-
-            crate::adobe_bridge::init_adobe_server(app.handle().clone());
 
             // Set window title to "DUBS" on Windows and Linux for taskbar display
             #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -583,107 +471,6 @@ fn main() {
                 ensure_resolve_server_is_current(&app_version).await;
             });
 
-            // Check for updates in the background on startup
-            let install_signal = Arc::new(Notify::new());
-            app.manage(InstallSignal(install_signal.clone()));
-
-            let handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                #[cfg(target_os = "linux")]
-                {
-                    // The Tauri updater only supports AppImage on Linux; we distribute .deb and
-                    // Flatpak instead. Fetch latest.json ourselves and emit a link for the user.
-                    let current = handle.package_info().version.to_string();
-                    let endpoint = "https://github.com/AkshuDevelop/dubs/releases/latest/download/latest.json";
-                    if let Ok(client) = reqwest::Client::builder()
-                        .timeout(Duration::from_secs(10))
-                        .build()
-                    {
-                        if let Ok(resp) = client.get(endpoint).send().await {
-                            if let Ok(body) = resp.json::<serde_json::Value>().await {
-                                if let Some(latest) = body.get("version").and_then(|v| v.as_str()) {
-                                    if is_newer_version(latest, &current) {
-                                        let _ = handle.emit("update-available-link", json!({ "version": latest }));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                #[cfg(not(target_os = "linux"))]
-                if let Ok(builder) = handle.updater_builder().build() {
-                  if let Ok(Some(info)) = builder.check().await {
-                    let title = "Update available".to_string();
-                    let message = format!("Version {} is available.\nInstall now?", info.version);
-                    let handle_for_cb = handle.clone();
-                    handle
-                      .dialog()
-                      .message(message)
-                      .title(title)
-                      .buttons(MessageDialogButtons::OkCancelCustom("Install".to_string(), "Later".to_string()))
-                      .show(move |should_update| {
-                        if should_update {
-                          let handle_for_dl = handle_for_cb.clone();
-                          let signal = install_signal.clone();
-                          tauri::async_runtime::spawn(async move {
-                            if let Ok(builder2) = handle_for_dl.updater_builder().build() {
-                              if let Ok(Some(update2)) = builder2.check().await {
-                                let downloaded = Arc::new(AtomicU64::new(0));
-                                let handle_progress = handle_for_dl.clone();
-
-                                let bytes = match update2
-                                  .download(
-                                    move |chunk, total| {
-                                      let prev = downloaded.fetch_add(chunk as u64, AtomicOrdering::Relaxed);
-                                      let current = prev + chunk as u64;
-                                      let percentage = total.map(|t| if t > 0 { (current as f64 / t as f64 * 100.0).min(100.0) } else { 0.0 }).unwrap_or(0.0);
-                                      let _ = handle_progress.emit("update-progress", json!({
-                                        "percentage": percentage,
-                                        "downloaded": current,
-                                        "total": total.unwrap_or(0)
-                                      }));
-                                    },
-                                    || {},
-                                  )
-                                  .await
-                                {
-                                  Ok(bytes) => bytes,
-                                  Err(e) => {
-                                    tracing::error!("Update download failed: {}", e);
-                                    let _ = handle_for_dl.emit("update-error", json!({ "error": e.to_string() }));
-                                    return;
-                                  }
-                                };
-
-                                let _ = handle_for_dl.emit("update-ready", json!({}));
-                                signal.notified().await;
-
-                                let _ = handle_for_dl.emit("update-installing", json!({}));
-                                if let Err(e) = update2.install(bytes) {
-                                  tracing::error!("Update install failed: {}", e);
-                                  let _ = handle_for_dl.emit("update-error", json!({ "error": e.to_string() }));
-                                  return;
-                                }
-
-                                // Ask the running Resolve server (if any) to hot-reload
-                                // into the new Lua code before the app restarts, so the
-                                // user does not have to relaunch the AutoSubs script.
-                                if let Err(e) = resolve_bridge::reload_resolve_server().await {
-                                  tracing::warn!("Failed to reload Resolve server during update: {}", e);
-                                }
-
-                                let _ = handle_for_dl.emit("update-restarting", json!({}));
-                                handle_for_dl.restart();
-                              }
-                            }
-                          });
-                        }
-                      });
-                  }
-                }
-            });
-
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -696,7 +483,6 @@ fn main() {
             transcription_api::caption_styles,
             models::get_downloaded_models,
             models::delete_model,
-            models::inspect_whisper_model,
             logging::get_backend_logs,
             logging::clear_backend_logs,
             logging::get_log_dir,
@@ -704,8 +490,6 @@ fn main() {
             logging::open_log_dir,
             resolve_bridge::resolve_bridge,
             ensure_caption_preview_dir,
-            adobe_bridge::send_to_adobe,
-            trigger_install_update,
             audio_preprocess::extract_audio_peaks,
             cli::cli_command_status,
             cli::install_cli_command,

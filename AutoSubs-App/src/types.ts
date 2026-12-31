@@ -42,12 +42,12 @@ export interface Word {
     line_number: number;
     probability?: number;
 }
-export type AdobeIntegration = 'premiere' | 'aftereffects';
 export interface Subtitle {
     id: number;
     start: number;
     end: number;
     text: string;
+    secondaryText?: string;
     words: Array<Word>;
     speaker_id?: string;
 }

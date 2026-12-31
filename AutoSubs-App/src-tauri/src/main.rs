@@ -28,6 +28,7 @@ mod resolve_bridge;
 mod resolve_scripts;
 mod resolve_launcher;
 mod memory_gc;
+mod hardware;
 mod cli;
 
 // Include integration-like tests that need crate visibility
@@ -485,6 +486,7 @@ fn main() {
             memory_gc::set_idle_evict_timeout,
             memory_gc::scan_temp_storage,
             memory_gc::clean_temp_storage,
+            hardware::get_hardware_profile,
             logging::get_backend_logs,
             logging::clear_backend_logs,
             logging::get_log_dir,

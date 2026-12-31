@@ -1,9 +1,5 @@
-#[cfg(feature = "coreml")]
-use ort::ep::CoreML;
 #[cfg(feature = "directml")]
 use ort::ep::DirectML;
-#[cfg(feature = "rocm")]
-use ort::ep::ROCm;
 #[cfg(any())]
 use ort::ep::TensorRT;
 #[cfg(any())]
@@ -55,19 +51,13 @@ fn execution_providers() -> Vec<ort::ep::ExecutionProviderDispatch> {
             tracing::warn!("Accelerator set to DirectML but ort-directml feature is not enabled; falling back to CPU");
         }
         OrtAccelerator::Rocm => {
-            #[cfg(feature = "rocm")]
-            eps.push(ROCm::default().build());
-            #[cfg(not(feature = "rocm"))]
             tracing::warn!(
                 "Accelerator set to ROCm but ort-rocm feature is not enabled; falling back to CPU"
             );
         }
         OrtAccelerator::CoreMl => {
-            #[cfg(feature = "coreml")]
-            eps.push(CoreML::default().build());
-            #[cfg(not(feature = "coreml"))]
             tracing::warn!(
-                "Accelerator set to CoreML but ort-coreml feature is not enabled; falling back to CPU"
+                "Accelerator set to CoreML but CoreML is not supported in DUBS; falling back to CPU"
             );
         }
         OrtAccelerator::WebGpu => {
@@ -110,13 +100,6 @@ fn execution_providers() -> Vec<ort::ep::ExecutionProviderDispatch> {
             eps.push(TensorRT::default().build());
             #[cfg(feature = "cuda")]
             eps.push(CUDA::default().build());
-            #[cfg(feature = "rocm")]
-            eps.push(ROCm::default().build());
-            // CoreML is safe for Auto on macOS — analogous to CUDA on NVIDIA
-            // and ROCm on AMD. It does not require sequential execution or
-            // disabled memory patterns.
-            #[cfg(feature = "coreml")]
-            eps.push(CoreML::default().build());
         }
     }
 

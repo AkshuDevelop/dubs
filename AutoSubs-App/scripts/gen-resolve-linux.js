@@ -27,8 +27,8 @@ const outDir = path.join(srcTauri, 'gen-resolve-linux');
 // Fixed locations used by the deb/rpm packages (see the `files` map in
 // tauri.conf.json and the binary name in Cargo.toml).
 const REPLACEMENTS = {
-  '[[__AUTOSUBS_RESOURCES_FOLDER__]]': '[[/usr/lib/autosubs/resources]]',
-  '[[__AUTOSUBS_APP_EXECUTABLE__]]': '[[/usr/bin/autosubs]]',
+  '[[__AUTOSUBS_RESOURCES_FOLDER__]]': '[[/usr/lib/dubs/resources]]',
+  '[[__AUTOSUBS_APP_EXECUTABLE__]]': '[[/usr/bin/dubs]]',
 };
 
 // Start clean so files no longer generated (e.g. the old AutoSubs.scriptlib)
@@ -46,23 +46,23 @@ const linuxLauncher = Object.entries(REPLACEMENTS).reduce(
   (text, [token, value]) => text.split(token).join(value),
   bundled,
 );
-fs.writeFileSync(path.join(outDir, 'AutoSubs.lua'), linuxLauncher);
+fs.writeFileSync(path.join(outDir, 'DUBS.lua'), linuxLauncher);
 
 // "Open from Resolve" login item (resolve_launcher.rs), installed to
 // /etc/xdg/autostart so the watcher starts at the next login even before the
-// app is first opened. Must match `autostart_entry` for /usr/bin/autosubs: a
+// app is first opened. Must match `autostart_entry` for /usr/bin/dubs: a
 // unit test there reads this block back. The app turns it off per user with a
 // Hidden=true copy in ~/.config/autostart.
 const AUTOSTART_ENTRY = `[Desktop Entry]
 Type=Application
-Name=AutoSubs
-Comment=Opens AutoSubs when you run it from DaVinci Resolve
-Exec="/usr/bin/autosubs" --resolve-watcher
-Icon=autosubs
+Name=DUBS
+Comment=Opens DUBS when you run it from DaVinci Resolve
+Exec="/usr/bin/dubs" --resolve-watcher
+Icon=dubs
 Terminal=false
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
 `;
-fs.writeFileSync(path.join(outDir, 'com.autosubs.resolve-launcher.desktop'), AUTOSTART_ENTRY);
+fs.writeFileSync(path.join(outDir, 'com.akshudevelop.dubs.resolve-launcher.desktop'), AUTOSTART_ENTRY);
 
 console.log(`generated Resolve scripts in ${path.relative(process.cwd(), outDir)}`);

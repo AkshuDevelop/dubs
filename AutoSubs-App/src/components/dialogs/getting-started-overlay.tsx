@@ -4,7 +4,6 @@ import { getVersion } from "@tauri-apps/api/app";
 
 import { useSettingsStore } from "@/stores/settings-store";
 import { useResolve } from "@/contexts/ResolveContext";
-import { useAdobe } from "@/contexts/AdobeContext";
 import { initI18n, normalizeUiLanguage } from "@/i18n";
 import { models, getFirstRecommendedModelForLanguage } from "@/lib/models";
 import { languages, uiLanguages } from "@/lib/languages";
@@ -29,10 +28,9 @@ export function GettingStartedOverlay() {
   const isHydrated = useSettingsStore((s) => s.isHydrated);
   const { t } = useTranslation();
   const { timelineInfo: resolveTimeline } = useResolve();
-  const { isConnected: isPremiereConnected } = useAdobe();
-  
+
   const isResolveConnected = resolveTimeline.timelineId !== "";
-  const isIntegrationConnected = isResolveConnected || isPremiereConnected;
+  const isIntegrationConnected = isResolveConnected;
   const shouldShow = isHydrated && !onboardingCompleted;
 
   const [selection, setSelection] = React.useState<string>(() => {

@@ -2189,9 +2189,26 @@ function BatchApplyStyle(req)
             local didUpdate = false
 
             local speaker = get_speaker_from_id(speakers, match.speakerId, speakerIndexById)
+            local seg = match.segment or (match.segmentIndex and subtitles[match.segmentIndex])
 
             if match.isAnimated then
                 local clipSettings = caption_style.with_speaker(presetSettings, speaker)
+                -- Mid-timeline cascade: Global -> Speaker overrides -> Segment overrides.
+                if speaker and type(speaker.styleOverrides) == "table" then
+                    for k, v in pairs(speaker.styleOverrides) do
+                        clipSettings[k] = v
+                    end
+                end
+                if seg and type(seg.macroSettings) == "table" then
+                    for k, v in pairs(seg.macroSettings) do
+                        clipSettings[k] = v
+                    end
+                end
+                if seg and type(seg.styleOverrides) == "table" then
+                    for k, v in pairs(seg.styleOverrides) do
+                        clipSettings[k] = v
+                    end
+                end
                 if next(clipSettings) ~= nil then
                     caption_style.write(match.comp, match.styleTool, clipSettings)
                     didUpdate = true
@@ -2814,6 +2831,38 @@ end
 -- returns a control table as its second result. Adding a function means adding
 -- an entry here and a wrapper in `src/api/resolve-api.ts`, and nothing else.
 -- ---------------------------------------------------------------------------
+--- Add timeline markers for silence gaps and filler words (works on Free & Studio).
+function AddMarkers(req)
+    refresh_project()
+    local timeline = project:GetCurrentTimeline()
+    if not timeline then
+        return make_error("Failed to add markers", "No active timeline in Resolve")
+    end
+
+    local markers = (req and req.markers) or {}
+    if #markers == 0 then
+        return { ok = true, added = 0 }
+    end
+
+    local fps = tonumber(timeline:GetSetting("timelineFrameRate")) or 24
+    local added = 0
+    for _, m in ipairs(markers) do
+        local sec = tonumber(m.timeSec) or 0
+        local frame = math.max(0, math.floor(sec * fps + 0.5))
+        local color = type(m.color) == "string" and m.color or "Yellow"
+        local name = type(m.name) == "string" and m.name or "DUBS"
+        local note = type(m.note) == "string" and m.note or ""
+        local ok, placed = pcall(function()
+            return timeline:AddMarker(frame, color, name, note, 1)
+        end)
+        if ok and placed then
+            added = added + 1
+        end
+    end
+
+    return { ok = true, added = added }
+end
+
 local handlers = {
     GetTimelineInfo = function() return GetTimelineInfo() end,
     GetTemplates = function(req) return GetTemplates(req and req.force) end,
@@ -2823,6 +2872,7 @@ local handlers = {
     ExportAudio = function(req) return ExportAudio(req) end,
     CheckTrackConflicts = function(req) return CheckTrackConflicts(req) end,
     BatchApplyStyle = function(req) return BatchApplyStyle(req) end,
+    AddMarkers = function(req) return AddMarkers(req) end,
     GeneratePreview = function(req) return GeneratePreview(req) end,
     OpenPresetEdit = function(req) return OpenPresetEdit(req) end,
     SavePresetEdit = function(req) return SavePresetEdit(req) end,

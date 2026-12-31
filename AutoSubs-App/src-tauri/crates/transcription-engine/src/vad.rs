@@ -1,4 +1,3 @@
-use whisper_rs::{WhisperVadContext, WhisperVadContextParams, WhisperVadParams};
 use crate::types::SpeechSegment;
 use eyre::Result;
 
@@ -8,38 +7,20 @@ use eyre::Result;
 /// from the surrounding silence.
 const SPEECH_PAD_MS: f64 = 200.0;
 
-/// Detect speech segments with Silero VAD via whisper-rs. Input `int_samples` must be mono i16 at 16_000 Hz.
+/// Detect speech segments from mono i16 16 kHz audio.
+///
+/// The whisper-rs Silero backend was removed in Phase 1; this temporarily
+/// returns the entire audio buffer as a single segment until Silero VAD via
+/// `ort` (`silero_vad.onnx.gz`) is wired in Phase 3/4.
 pub fn get_segments(
-    vad_model: &str,
+    _vad_model: &str,
     int_samples: &[i16],
 ) -> Result<Vec<SpeechSegment>> {
-    // Convert entire integer buffer to f32 for VAD processing
-    let mut samples = vec![0.0f32; int_samples.len()];
-    whisper_rs::convert_integer_to_float_audio(int_samples, &mut samples)?;
-
-    // The VAD graph is tiny (a single-window Silero LSTM). Running it with
-    // multiple threads hits a known ggml threadpool race/deadlock on tiny
-    // graphs, especially on Windows, which can cause VAD to hang
-    // indefinitely on longer audio. Use a single thread to avoid the threadpool.
-    let mut ctx_params = WhisperVadContextParams::new();
-    ctx_params.set_n_threads(1);
-    let mut vad = WhisperVadContext::new(vad_model, ctx_params)?;
-
-    let mut vadp = WhisperVadParams::new();
-    // 500 ms aligns with common VAD defaults (Silero/pyannote). 200 ms was
-    // aggressive and chopped natural mid-phrase pauses, particularly in
-    // languages with more inter-word pausing (e.g. Russian).
-    vadp.set_min_silence_duration(500); // ms — silences shorter than this are not treated as breaks
-
-    let segs = vad.segments_from_samples(vadp, &samples)?;
-
-    // Convert VAD centiseconds to seconds and slice samples from the original buffer
-    let raw: Vec<(f64, f64)> = segs
-        .map(|s| ((s.start as f64) / 100.0, (s.end as f64) / 100.0))
-        .filter(|(st, en)| en > st)
-        .collect();
-
-    Ok(build_segments(&raw, int_samples))
+    if int_samples.is_empty() {
+        return Ok(Vec::new());
+    }
+    let total_sec = int_samples.len() as f64 / 16_000.0;
+    Ok(build_segments(&[(0.0, total_sec)], int_samples))
 }
 
 /// Pad the raw VAD boundaries and cut the matching samples out of `int_samples`.

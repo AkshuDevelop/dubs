@@ -1,38 +1,28 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import manifest from "../models.json" with { type: "json" };
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
 
-// Persisted settings refer to these models by their array index.
-const existingModelIds = [
-  "orukeet",
-  "parakeet",
-  "tiny",
-  "tiny.en",
-  "base",
-  "base.en",
-  "small",
-  "small.en",
-  "medium",
-  "medium.en",
-  "large-v3-turbo",
-  "large-v3",
-  "moonshine-tiny",
-  "moonshine-tiny-ar",
-  "moonshine-tiny-zh",
-  "moonshine-tiny-ja",
-  "moonshine-tiny-ko",
-  "moonshine-tiny-uk",
-  "moonshine-tiny-vi",
-  "moonshine-base",
-  "sense-voice",
-  "canary",
-  "cohere",
-  "gigaam-v3",
-  "gigaam-multilingual",
-  "omni-asr-1b-ctc",
-];
+const here = path.dirname(fileURLToPath(import.meta.url));
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(here, "..", "models.json"), "utf8"),
+);
 
-test("preserves model selections saved by earlier versions", () => {
-  const modelIds = manifest.models.map((model) => model.id);
-  assert.deepEqual(modelIds.slice(0, existingModelIds.length), existingModelIds);
+test("models.json uses unique string IDs with 38 TinyASR packs and 14 GGUF models", () => {
+  const models: Array<{ id: string; engine: string; bundled?: boolean }> = manifest.models;
+  const ids = models.map((m) => m.id);
+  assert.equal(new Set(ids).size, ids.length, "model IDs must be unique");
+
+  const tinyasr = models.filter((m) => m.engine === "tiny_asr");
+  const gguf = models.filter((m) => m.engine === "transcribe_cpp");
+  const whisper = models.filter((m) => m.engine === "whisper");
+
+  assert.equal(tinyasr.length, 38, "expected 38 TinyASR language packs");
+  assert.equal(gguf.length, 14, "expected 14 transcribe-cpp GGUF models");
+  assert.equal(whisper.length, 0, "zero Whisper models permitted");
+
+  const bundled = models.find((m) => m.id === "tinyasr:en-es-it-pt");
+  assert.ok(bundled, "default bundled model tinyasr:en-es-it-pt must exist");
+  assert.equal(bundled.bundled, true);
 });

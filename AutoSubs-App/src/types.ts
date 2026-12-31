@@ -42,14 +42,18 @@ export interface Word {
     line_number: number;
     probability?: number;
 }
-export type AdobeIntegration = 'premiere' | 'aftereffects';
+export type MacroSettings = Record<string, unknown>;
+
 export interface Subtitle {
     id: number;
     start: number;
     end: number;
     text: string;
+    secondaryText?: string;
     words: Array<Word>;
     speaker_id?: string;
+    presetId?: string;
+    styleOverrides?: Partial<MacroSettings>;
 }
 
 /**
@@ -79,6 +83,8 @@ export interface Speaker {
     color: string; // hex
     sample: Sample;
     track?: string;
+    presetId?: string;
+    styleOverrides?: Partial<MacroSettings>;
 }
 
 // Model Interface
@@ -167,6 +173,7 @@ export interface Settings {
     // Index into the built-in models followed by importedModels. Loading
     // rebases it from importedModelsBase, the built-in count when it was saved.
     model: number;
+    modelId?: string;
     importedModels: ImportedModel[];
     importedModelsBase: number;
     language: string,

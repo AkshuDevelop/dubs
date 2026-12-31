@@ -12,7 +12,6 @@ pub mod translation_client;
 pub mod translation_pipeline;
 pub mod utils;
 pub mod formatting;
-pub mod ggml_header;
 pub mod post_process;
 
 // Re-exports (crate users only need these)
@@ -23,9 +22,8 @@ pub use model_manager::ModelManager;
 pub use utils::{get_translate_languages, get_whisper_languages};
 pub use formatting::{CensorStyle, CueTiming, FormatStyle, PostProcessConfig, StyleScript, StyleValues, style_script, style_values, process_segments, TextCase, TextDensity};
 
-/// Install whisper.cpp logging hooks so output is routed through Rust's tracing system
-/// instead of raw stderr, allowing filters to suppress chatty internal logs.
-pub use whisper_rs::install_logging_hooks;
+/// No-op logging hook retained for caller compatibility after removing whisper-rs.
+pub fn install_logging_hooks() {}
 
 /// Convenience function to list all cached Whisper models.
 /// Creates a temporary Engine with default config (except cache_dir) to access the cache.

@@ -101,126 +101,88 @@ mod tests {
         assert_eq!(reformat(raw, serde_json::json!({}))[0]["end"], 42.7);
     }
 
-    // run with cargo test transcribe_audio_smoke -- --nocapture
-    #[tokio::test(flavor = "multi_thread")]
-    async fn transcribe_audio_smoke() {
-        let _test = TRANSCRIPTION_TEST.lock().await;
-        let app = mock_builder()
-            .plugin(tauri_plugin_shell::init())
-            .build(mock_context(noop_assets()))
-            .expect("failed to build test app");
-        let handle = app.handle().clone();
+    /// Phase 3 smoke test: loads the real bundled TinyASR pack (`en-es-it-pt.tzf.gz`,
+    /// `silero_vad.onnx.gz`, `tinylid.bin.gz`) strictly from compressed bytes in RAM
+    /// and runs a 2-second synthetic 16 kHz mono buffer through `transcribe_tinyasr_from_bytes`.
+    #[test]
+    fn tinyasr_bundled_smoke() {
+        let bundled_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("bundled-models");
+        let asr_gz = bundled_dir.join("en-es-it-pt.tzf.gz");
+        let vad_gz = bundled_dir.join("silero_vad.onnx.gz");
+        let lid_gz = bundled_dir.join("tinylid.bin.gz");
 
-        // Use a portable test asset path (avoid absolute machine paths)
-        let wav = format!("{}/tests/data/test-audio.wav", env!("CARGO_MANIFEST_DIR"));
+        if !asr_gz.is_file() || !vad_gz.is_file() {
+            eprintln!("skipping tinyasr_bundled_smoke: bundled models not fetched");
+            return;
+        }
 
-        let options = FrontendTranscribeOptions {
-            audio_path: wav,
-            offset: None,
-            model: "tiny.en".into(),
-            lang: Some("en".into()),
-            translate: Some(false),
-            target_language: None,
-            enable_dtw: Some(false),
-            enable_gpu: Some(true),
-            enable_diarize: Some(false),
-            enable_forced_alignment: Some(false),
-            enable_vad: None,
-            max_speakers: None,
-            diarize_backend: None,
-            density: None,
-            max_lines: None,
-            custom_max_chars_per_line: None,
-            custom_max_words_per_line: None,
-            timing: Default::default(),
-            caption_style: None,
-            text_case: None,
-            remove_punctuation: None,
-            censored_words: None,
-            censor_style: None,
-            custom_prompt: None,
-            asr_model_path: None,
-            vad_model_path: None,
-            diarize_segment_path: None,
-            diarize_embedding_path: None,
-            diarize_sortformer_path: None,
-            aligner_model_dir: None,
+        let asr_bytes = transcription_engine::engines::tinyasr::read_maybe_gz(&asr_gz)
+            .expect("decompress en-es-it-pt.tzf.gz");
+        let vad_bytes = transcription_engine::engines::tinyasr::read_maybe_gz(&vad_gz)
+            .expect("decompress silero_vad.onnx.gz");
+        let lid_bytes = if lid_gz.is_file() {
+            Some(
+                transcription_engine::engines::tinyasr::read_maybe_gz(&lid_gz)
+                    .expect("decompress tinylid.bin.gz"),
+            )
+        } else {
+            None
         };
 
-        let res = transcribe_audio(handle, options).await;
-        assert!(res.is_ok(), "transcription failed: {:?}", res.err());
+        // 2 seconds of silence + low-level tone at 16 kHz mono f32.
+        let samples: Vec<f32> = (0..32_000)
+            .map(|i| if i < 16_000 { 0.0 } else { (i as f32 * 0.01).sin() * 0.001 })
+            .collect();
 
-        // Save resulting transcript to tests/data for inspection
-        if let Ok(transcript) = res {
-            let out_path = format!(
-                "{}/tests/data/transcript-smoke.json",
-                env!("CARGO_MANIFEST_DIR")
-            );
-            let json =
-                serde_json::to_string_pretty(&transcript).expect("failed to serialize transcript");
-            fs::write(&out_path, json).expect("failed to write transcript file");
-            eprintln!("Saved transcript to {}", out_path);
+        let (segments, detected_lang) =
+            transcription_engine::engines::tinyasr::transcribe_tinyasr_from_bytes(
+                &asr_bytes,
+                &vad_bytes,
+                lid_bytes.as_deref(),
+                &samples,
+                Some("en"),
+                0.0,
+                0.0,
+                None,
+                None,
+            )
+            .expect("tinyasr transcription should succeed on bundled pack");
+
+        assert_eq!(detected_lang.as_deref(), Some("en"));
+        // Verify timestamps remain monotonic for any returned segments/words.
+        let mut prev_end = 0.0f64;
+        for seg in &segments {
+            assert!(seg.start >= prev_end - 1e-6);
+            assert!(seg.end >= seg.start);
+            prev_end = seg.end;
         }
+
+        assert_eq!(
+            transcription_engine::engines::tinyasr::pack_for_language("hi"),
+            Some("tinyasr:hi-mr-ur")
+        );
+        assert_eq!(
+            transcription_engine::engines::tinyasr::pack_for_language("ja"),
+            Some("tinyasr:ja")
+        );
     }
 
-    // Runs transcription while ensuring VAD model is present; saves a VAD transcript snapshot.
-    // run with: cargo test transcribe_audio_with_vad -- --nocapture
-    #[tokio::test(flavor = "multi_thread")]
-    async fn transcribe_audio_with_vad() {
-        let _test = TRANSCRIPTION_TEST.lock().await;
-        let app = mock_builder()
-            .plugin(tauri_plugin_shell::init())
-            .build(mock_context(noop_assets()))
-            .expect("failed to build test app");
-        let handle = app.handle().clone();
+    #[test]
+    fn manifest_contains_all_38_tinyasr_packs() {
+        let count = transcription_engine::manifest::MANIFEST
+            .models
+            .iter()
+            .filter(|m| m.engine == transcription_engine::manifest::Engine::TinyAsr)
+            .count();
+        assert_eq!(count, 38, "expected all 38 TinyASR language packs in models.json");
 
-        let wav = format!("{}/tests/data/jfk.wav", env!("CARGO_MANIFEST_DIR"));
-
-        let options = FrontendTranscribeOptions {
-            audio_path: wav,
-            offset: None,
-            model: "tiny.en".into(),
-            lang: Some("en".into()),
-            translate: Some(false),
-            target_language: None,
-            enable_dtw: Some(true),
-            enable_gpu: Some(true),
-            enable_diarize: Some(true),
-            enable_forced_alignment: Some(false),
-            enable_vad: Some(true),
-            max_speakers: None,
-            diarize_backend: None,
-            density: None,
-            max_lines: None,
-            custom_max_chars_per_line: None,
-            custom_max_words_per_line: None,
-            timing: Default::default(),
-            caption_style: None,
-            text_case: None,
-            remove_punctuation: None,
-            censored_words: None,
-            censor_style: None,
-            custom_prompt: None,
-            asr_model_path: None,
-            vad_model_path: None,
-            diarize_segment_path: None,
-            diarize_embedding_path: None,
-            diarize_sortformer_path: None,
-            aligner_model_dir: None,
-        };
-
-        let res = transcribe_audio(handle, options).await;
-        assert!(res.is_ok(), "VAD transcription failed: {:?}", res.err());
-
-        if let Ok(transcript) = res {
-            let out_path = format!(
-                "{}/tests/data/transcript-vad.json",
-                env!("CARGO_MANIFEST_DIR")
-            );
-            let json = serde_json::to_string_pretty(&transcript)
-                .expect("failed to serialize VAD transcript");
-            fs::write(&out_path, json).expect("failed to write VAD transcript file");
-            eprintln!("Saved VAD transcript to {}", out_path);
-        }
+        let default_pack = transcription_engine::manifest::MANIFEST
+            .models
+            .iter()
+            .find(|m| m.id == "tinyasr:en-es-it-pt")
+            .expect("bundled default tinyasr:en-es-it-pt missing");
+        assert!(default_pack.bundled);
     }
 }

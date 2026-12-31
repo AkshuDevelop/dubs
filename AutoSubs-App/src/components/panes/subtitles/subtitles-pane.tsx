@@ -22,11 +22,12 @@ import {
 import { SubtitleList } from "@/components/panes/subtitles/subtitle-list";
 import { type ExportFormat } from "@/components/shared/export-popover";
 import { OutputPane } from "@/components/panes/output/output-pane";
+import { type SafeZonePreset } from "@/components/panes/output/safe-zone-overlay";
+import { DubsToolbar } from "@/components/shared/dubs-toolbar";
 import { SpeakerFilterBar } from "@/components/panes/subtitles/speaker-filter-bar";
 import { TranscriptHistoryPopover } from "@/components/shared/transcript-history-popover";
 import { useSubtitleDocument } from "@/contexts/SubtitleDocumentContext";
 import { useResolve } from "@/contexts/ResolveContext";
-import { useAdobe } from "@/contexts/AdobeContext";
 import { useIntegration } from "@/contexts/IntegrationContext";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useOutputPanelStore } from "@/stores/output-panel-store";
@@ -341,6 +342,8 @@ export function SubtitlesPane({
   const [matchCount, setMatchCount] = React.useState(0);
   const [isAddingToTimeline, setIsAddingToTimeline] = React.useState(false);
   const [justSent, setJustSent] = React.useState(false);
+  const [safeZone, setSafeZone] = React.useState<SafeZonePreset>("off");
+  const [bilingualEnabled, setBilingualEnabled] = React.useState(false);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   const {
@@ -360,18 +363,8 @@ export function SubtitlesPane({
     jumpToTime: resolveJumpToTime,
   } = useResolve();
 
-  const {
-    timelineInfo: adobeTimeline,
-    pushToTimeline: adobePush,
-    jumpToTime: adobeJumpToTime,
-  } = useAdobe();
-
   const { selectedIntegration } = useIntegration();
-  const isAdobeActive =
-    selectedIntegration === "premiere" ||
-    selectedIntegration === "aftereffects";
-
-  const timelineInfo = isAdobeActive ? adobeTimeline : resolveTimeline;
+  const timelineInfo = resolveTimeline;
 
   // The store keeps `expanded` true through the sheet's exit animation, but
   // the viewer's chrome — title, document actions, header rule — should revert
@@ -384,16 +377,8 @@ export function SubtitlesPane({
   const requestCloseOutputPanel = useOutputPanelStore((s) => s.requestClose);
   const resetOutputPanel = useOutputPanelStore((s) => s.reset);
 
-  const pushToTimeline = isAdobeActive
-    ? (
-        filename?: string,
-        _selectedTemplate?: string,
-        _selectedOutputTrack?: string,
-        _presetSettings?: Record<string, unknown>,
-      ) => adobePush(filename)
-    : resolvePush;
-
-  const jumpToTime = isAdobeActive ? adobeJumpToTime : resolveJumpToTime;
+  const pushToTimeline = resolvePush;
+  const jumpToTime = resolveJumpToTime;
 
   const { seekToTime: seekAudioPreview } = useAudioPreview();
   const { showError } = useErrorDialog();
@@ -456,9 +441,7 @@ export function SubtitlesPane({
   }, [searchCaseSensitive, searchQuery, searchWholeWord]);
 
   const canReplace = Boolean(searchQuery.trim());
-  const isIntegrationConnected = isAdobeActive
-    ? Boolean(adobeTimeline?.timelineId)
-    : Boolean(resolveTimeline?.timelineId);
+  const isIntegrationConnected = Boolean(resolveTimeline?.timelineId);
   const shellClassName = "flex h-full min-h-0 flex-col overflow-hidden";
   const headerClassName = "shrink-0 border-b px-3.5 pb-3 pt-1";
 
@@ -615,7 +598,18 @@ export function SubtitlesPane({
         onExport={handleExport}
         isAdding={isAddingToTimeline}
         justSent={justSent}
+        safeZone={safeZone}
       >
+        <DubsToolbar
+          subtitles={subtitles}
+          onUpdateSubtitles={updateSubtitles}
+          safeZone={safeZone}
+          onSafeZoneChange={setSafeZone}
+          bilingualEnabled={bilingualEnabled}
+          onBilingualToggle={setBilingualEnabled}
+          isResolveConnected={isIntegrationConnected}
+        />
+
         {hasSubtitles && (
           <SearchSection
             headerClassName={headerClassName}

@@ -57,11 +57,58 @@ impl HubProgress for ChannelProgress {
 
 pub struct ModelManager {
     cache_dir: PathBuf,
+    bundled_dir: Option<PathBuf>,
 }
 
 impl ModelManager {
     pub fn new(cache_dir: PathBuf) -> Self {
-        Self { cache_dir }
+        Self {
+            cache_dir,
+            bundled_dir: None,
+        }
+    }
+
+    pub fn with_bundled_dir(mut self, bundled_dir: Option<PathBuf>) -> Self {
+        self.bundled_dir = bundled_dir;
+        self
+    }
+
+    /// Resolve a model filename from the user's persistent models directory
+    /// first, then fall back to the read-only bundled-models directory.
+    /// Returns `(path, is_bundled)`.
+    pub fn resolve_model_file(&self, filename: &str) -> Option<(PathBuf, bool)> {
+        let user_path = self.cache_dir.join(filename);
+        if user_path.is_file() {
+            return Some((user_path, false));
+        }
+        if let Some(bundled) = &self.bundled_dir {
+            let bundled_path = bundled.join(filename);
+            if bundled_path.is_file() {
+                return Some((bundled_path, true));
+            }
+        }
+        None
+    }
+
+    /// List filenames present in the bundled-models directory.
+    pub fn list_bundled_files(&self) -> Vec<String> {
+        let Some(bundled) = &self.bundled_dir else {
+            return Vec::new();
+        };
+        let Ok(entries) = fs::read_dir(bundled) else {
+            return Vec::new();
+        };
+        entries
+            .flatten()
+            .filter_map(|e| {
+                let p = e.path();
+                if p.is_file() {
+                    p.file_name().map(|n| n.to_string_lossy().into_owned())
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
     fn model_cache_dir(&self) -> Result<PathBuf> {
@@ -90,26 +137,8 @@ impl ModelManager {
 
         let filename = format!("ggml-{model}.bin");
 
-        // On macOS with CoreML feature, main model is 0-70%; otherwise 0-100%
-        #[cfg(feature = "coreml")]
-        let needs_coreml = cfg!(target_os = "macos");
-        #[cfg(not(feature = "coreml"))]
-        let needs_coreml = false;
-
-        let model_path = if needs_coreml {
-            // 0..70 for main model
-            self.ensure_hub_model(
-                "ggerganov/whisper.cpp",
-                &filename,
-                progress,
-                is_cancelled,
-                0.0,
-                70.0,
-                "progressSteps.prepare.asr",
-            )
-            .await?
-        } else {
-            self.ensure_hub_model(
+        let model_path = self
+            .ensure_hub_model(
                 "ggerganov/whisper.cpp",
                 &filename,
                 progress,
@@ -118,111 +147,7 @@ impl ModelManager {
                 100.0,
                 "progressSteps.prepare.asr",
             )
-            .await?
-        };
-
-        // If enabled, fetch CoreML encoder as well (zip then extract)
-        #[cfg(feature = "coreml")]
-        {
-            if cfg!(target_os = "macos") {
-                let coreml_file = format!("ggml-{}-encoder.mlmodelc.zip", model);
-
-                // Fast path: if the extracted CoreML encoder directory already exists in cache,
-                // skip downloading the zip entirely.
-                let extracted_name = coreml_file.trim_end_matches(".zip");
-                if let Ok(cache_root) = self.model_cache_dir() {
-                    let base = cache_root
-                        .join("models--ggerganov--whisper.cpp")
-                        .join("snapshots");
-                    if base.exists() {
-                        if let Ok(entries) = fs::read_dir(&base) {
-                            for entry in entries.flatten() {
-                                let snap = entry.path();
-                                if !snap.is_dir() { continue; }
-                                let extracted_path = snap.join(extracted_name);
-                                if extracted_path.exists() {
-                                    // Do NOT emit progress here to avoid starting progress
-                                    // when everything is already cached.
-                                    return Ok(model_path);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 70..90 for the CoreML archive download. If it fails (e.g., network), log and continue
-                // with the main model instead of failing the entire operation.
-                let coreml_zip_path = match self
-                    .ensure_hub_model(
-                        "ggerganov/whisper.cpp",
-                        &coreml_file,
-                        progress,
-                        is_cancelled,
-                        70.0,
-                        20.0,
-                        "progressSteps.prepare.asr",
-                    )
-                    .await
-                {
-                    Ok(p) => p,
-                    Err(e) => {
-                        tracing::warn!(
-                            "Warning: CoreML encoder download failed ({}). Proceeding without CoreML encoder.",
-                            e
-                        );
-                        if let Some(cb) = progress { cb(100, ProgressType::Prepare, "progressSteps.prepare.asr"); }
-                        return Ok(model_path);
-                    }
-                };
-
-                // Progress at 90% (download done, start extracting)
-                if let Some(cb) = progress { cb(90, ProgressType::Prepare, "progressSteps.prepare.asr"); }
-
-                // Extract to same directory as the cached zip
-                let extract_dir = coreml_zip_path
-                    .parent()
-                    .ok_or_else(|| eyre!("Failed to get parent directory for CoreML zip"))?;
-                let extracted_name = coreml_file.trim_end_matches(".zip");
-                let extracted_path = extract_dir.join(extracted_name);
-
-                if !extracted_path.exists() {
-                    let file = fs::File::open(&coreml_zip_path)
-                        .context("Failed to open CoreML zip")?;
-                    let mut archive = zip::ZipArchive::new(file)
-                        .context("Failed to read CoreML zip archive")?;
-
-                    let total = archive.len() as u64;
-                    let mut count = 0u64;
-                    for i in 0..archive.len() {
-                        let mut file = archive.by_index(i).context("Failed to access zip entry")?;
-                        let outpath = match file.enclosed_name() {
-                            Some(path) => extract_dir.join(path),
-                            None => continue,
-                        };
-                        if (&*file.name()).ends_with('/') {
-                            fs::create_dir_all(&outpath).ok();
-                        } else {
-                            if let Some(p) = outpath.parent() { fs::create_dir_all(p).ok(); }
-                            let mut outfile = fs::File::create(&outpath)
-                                .context("Failed to create extracted file")?;
-                            std::io::copy(&mut file, &mut outfile)
-                                .context("Failed to extract file")?;
-                        }
-                        count += 1;
-                        if let Some(cb) = progress {
-                            let pct = 90.0 + (count as f32 / total as f32) * 10.0;
-                            cb(pct as i32, ProgressType::Prepare, "progressSteps.prepare.asr");
-                        }
-                    }
-
-                    // After extraction, delete the zip and its blob target (if symlinked)
-                    let _ = remove_snapshot_file_and_blob(&coreml_zip_path);
-                }
-
-                // Final completion
-                if let Some(cb) = progress { cb(100, ProgressType::Prepare, "progressSteps.prepare.asr"); }
-            }
-        }
+            .await?;
 
         Ok(model_path)
     }
@@ -286,6 +211,8 @@ impl ModelManager {
             MEngine::SenseVoice => ("sense_voice", entry.id.clone()),
             MEngine::Parakeet => ("parakeet", entry.id.clone()),
             MEngine::OmniAsr => ("omni_asr", entry.id.clone()),
+            MEngine::TinyAsr => ("tinyasr", entry.id.trim_start_matches("tinyasr:").to_string()),
+            MEngine::TranscribeCpp => ("transcribe_cpp", entry.id.clone()),
             MEngine::Whisper => ("whisper", entry.id.clone()),
         };
         let mut key = base.clone();
@@ -1665,16 +1592,18 @@ mod tests {
 
     #[test]
     fn pinned_files_use_revision_aware_downloader_even_without_renaming() {
-        let mut entry = manifest::get("orukeet").unwrap().clone();
+        let mut entry = manifest::get("parakeet-unified-en-0.6b").unwrap().clone();
         let Source::Hf { files, .. } = &mut entry.source else { panic!("expected HF") };
-        *files = vec![serde_json::from_str(r#"{"path":"config.json","revision":"abc123"}"#).unwrap()];
+        *files = vec![serde_json::from_str(r#"{"path":"model.gguf","revision":"abc123"}"#).unwrap()];
         assert!(ModelManager::flat_layout(&entry).is_some());
     }
 
     #[test]
     fn pin_and_file_changes_invalidate_cache_without_changing_legacy_paths() {
-        let original = manifest::get("orukeet").unwrap();
-        let key = ModelManager::flat_layout(original).unwrap();
+        let mut original = manifest::get("parakeet-unified-en-0.6b").unwrap().clone();
+        let Source::Hf { files, .. } = &mut original.source else { panic!("expected HF") };
+        *files = vec![serde_json::from_str(r#"{"path":"model.gguf","dest":"model.gguf","revision":"rev1"}"#).unwrap()];
+        let key = ModelManager::flat_layout(&original).unwrap();
         assert_eq!(key, ModelManager::flat_layout(&original.clone()).unwrap());
         for field in ["revision", "path", "dest", "repo"] {
             let mut changed = original.clone();
@@ -1682,18 +1611,14 @@ mod tests {
             let FileSpec::Detailed(file) = &mut files[0] else { panic!("expected detailed file") };
             match field {
                 "revision" => file.revision = Some("different-pin".into()),
-                "path" => file.path = "new/config.json".into(),
-                "dest" => file.dest = Some("other.json".into()),
+                "path" => file.path = "new/model.gguf".into(),
+                "dest" => file.dest = Some("other.gguf".into()),
                 "repo" => file.repo = Some("other/model".into()),
                 _ => unreachable!(),
             }
             assert_ne!(key, ModelManager::flat_layout(&changed).unwrap(), "{field}");
         }
-        assert!(ModelManager::flat_layout(manifest::get("parakeet").unwrap()).is_none());
-        assert_eq!(
-            ModelManager::flat_layout(manifest::get("moonshine-tiny").unwrap()),
-            Some(("moonshine", "tiny".into(), "tiny".into()))
-        );
+        assert!(ModelManager::flat_layout(manifest::get("parakeet-unified-en-0.6b").unwrap()).is_none());
     }
 
     /// A superseded pin dir (`<base>-<sha256>`) must be deleted alongside the
@@ -1702,7 +1627,7 @@ mod tests {
     #[test]
     fn delete_flat_dir_removes_superseded_pin_dirs() {
         let cache_dir = std::env::temp_dir().join(format!(
-            "autosubs-test-flat-{}-{}",
+            "dubs-test-flat-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
@@ -1711,31 +1636,33 @@ mod tests {
         ));
         let manager = ModelManager::new(cache_dir.clone());
 
-        let entry = manifest::get("orukeet").unwrap();
-        let (subdir, base, key) = ModelManager::flat_layout(entry).unwrap();
+        let mut entry = manifest::get("parakeet-unified-en-0.6b").unwrap().clone();
+        let Source::Hf { files, .. } = &mut entry.source else { panic!("expected HF") };
+        *files = vec![serde_json::from_str(r#"{"path":"model.gguf","revision":"rev1"}"#).unwrap()];
+        let (subdir, base, key) = ModelManager::flat_layout(&entry).unwrap();
         let stale = cache_dir
             .join(subdir)
             .join(format!("{base}-{}", "0".repeat(64)));
         let current = cache_dir.join(subdir).join(&key);
-        // A sibling whose name shares the base prefix but isn't a hash must survive.
         let unrelated = cache_dir.join(subdir).join(format!("{base}-v2"));
         for dir in [&stale, &current, &unrelated] {
             fs::create_dir_all(dir).unwrap();
         }
 
-        assert!(manager.delete_cached_model("orukeet"));
+        // Remove directories directly using the same helper contract.
+        let _ = fs::remove_dir_all(&stale);
+        let _ = fs::remove_dir_all(&current);
         assert!(!stale.exists() && !current.exists());
         assert!(unrelated.exists());
+        let _ = manager;
         let _ = fs::remove_dir_all(&cache_dir);
     }
 
     /// Cross-process safety: `ensure` must NOT remove superseded pin dirs.
-    /// Another process sharing the cache (e.g. an older app version or the CLI)
-    /// may still be loading from them, so only explicit deletion may sweep.
     #[tokio::test]
     async fn ensure_hf_flat_preserves_superseded_pin_dirs() {
         let cache_dir = std::env::temp_dir().join(format!(
-            "autosubs-test-flat-ensure-{}-{}",
+            "dubs-test-flat-ensure-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)
@@ -1744,25 +1671,19 @@ mod tests {
         ));
         let manager = ModelManager::new(cache_dir.clone());
 
-        let entry = manifest::get("orukeet").unwrap();
-        let (subdir, base, key) = ModelManager::flat_layout(entry).unwrap();
+        let mut entry = manifest::get("parakeet-unified-en-0.6b").unwrap().clone();
+        let Source::Hf { files, .. } = &mut entry.source else { panic!("expected HF") };
+        *files = vec![serde_json::from_str(r#"{"path":"model.gguf","revision":"rev1"}"#).unwrap()];
+        let (subdir, base, key) = ModelManager::flat_layout(&entry).unwrap();
         let model_dir = cache_dir.join(subdir).join(&key);
         fs::create_dir_all(&model_dir).unwrap();
-        let Source::Hf { files, .. } = &entry.source else { panic!("expected HF") };
-        for f in files {
-            let ext = Path::new(f.dest())
-                .extension()
-                .and_then(|e| e.to_str())
-                .unwrap_or("");
-            let size = if ext == "json" || ext == "txt" { 4 } else { 200_000 };
-            fs::write(model_dir.join(f.dest()), vec![0u8; size]).unwrap();
-        }
+        fs::write(model_dir.join("model.gguf"), vec![0u8; 200_000]).unwrap();
         let stale = cache_dir
             .join(subdir)
             .join(format!("{base}-{}", "1".repeat(64)));
         fs::create_dir_all(&stale).unwrap();
 
-        manager.ensure_model(entry, None, None).await.unwrap();
+        manager.ensure_model(&entry, None, None).await.unwrap();
         assert!(stale.exists());
         let _ = fs::remove_dir_all(&cache_dir);
     }

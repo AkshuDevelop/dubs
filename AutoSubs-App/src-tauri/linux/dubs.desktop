@@ -1,0 +1,8 @@
+[Desktop Entry]
+Categories=AudioVideo;Video;
+Comment=Fast, lightweight AI subtitles for DaVinci Resolve
+Exec=env WEBKIT_DISABLE_DMABUF_RENDERER=1 /usr/bin/dubs %u
+Icon=dubs
+Name=DUBS
+Terminal=false
+Type=Application

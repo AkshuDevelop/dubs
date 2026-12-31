@@ -8,7 +8,6 @@ import { useSubtitleDocument } from "@/contexts/SubtitleDocumentContext";
 import { useShallow } from "zustand/react/shallow";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useResolve } from "@/contexts/ResolveContext";
-import { useAdobe } from "@/contexts/AdobeContext";
 import { useIntegration } from "@/contexts/IntegrationContext";
 import { useErrorDialog } from "@/contexts/ErrorDialogContext";
 import { ResolveApiError } from "@/api/resolve-api";
@@ -153,34 +152,18 @@ export function TranscriptionRunProvider({
     getSourceAudio: resolveGetSourceAudio,
   } = useResolve();
 
-  const {
-    timelineInfo: premiereTimeline,
-    refresh: refreshPremiere,
-    isExporting: premiereIsExporting,
-    exportProgress: premiereExportProgress,
-    getSourceAudio: premiereGetSourceAudio,
-  } = useAdobe();
-
   const { selectedIntegration } = useIntegration();
 
   // The Timeline tab is always offered; with no editor chosen it shows the
   // editor picker and nothing can be started from it.
   const effectiveMode: "file" | "timeline" = audioInputMode;
 
-  const isPremiereActive =
-    selectedIntegration === "premiere" || selectedIntegration === "aftereffects";
-  const timelineInfo = isPremiereActive ? premiereTimeline : resolveTimeline;
-  const refreshAudioTracks = isPremiereActive ? refreshPremiere : refreshResolve;
-  const getSourceAudio = isPremiereActive
-    ? premiereGetSourceAudio
-    : resolveGetSourceAudio;
+  const timelineInfo = resolveTimeline;
+  const refreshAudioTracks = refreshResolve;
+  const getSourceAudio = resolveGetSourceAudio;
   const cancelRequestedRef = resolveCancelRequestedRef;
-  const isExporting = isPremiereActive
-    ? premiereIsExporting
-    : resolveIsExporting;
-  const exportProgress = isPremiereActive
-    ? premiereExportProgress
-    : resolveExportProgress;
+  const isExporting = resolveIsExporting;
+  const exportProgress = resolveExportProgress;
 
   // Senior Pattern: derive active tracks from the app-aware map instead of a global list
   const activeSelectedTracks =

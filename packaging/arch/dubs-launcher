@@ -1,0 +1,11 @@
+#!/bin/sh
+# Launcher wrapper for DUBS on Linux.
+# Disable WebKitGTK's DMA-BUF renderer on Wayland sessions to prevent blank
+# windows and compositing glitches, unless the user has already set it.
+if [ -z "${WEBKIT_DISABLE_DMABUF_RENDERER+x}" ]; then
+    if [ "${XDG_SESSION_TYPE:-}" = "wayland" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        export WEBKIT_DISABLE_DMABUF_RENDERER=1
+    fi
+fi
+
+exec /usr/bin/dubs "$@"

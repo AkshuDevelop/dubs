@@ -42,6 +42,42 @@ const MAILBOX_PLACEHOLDER: &[u8] = b"__AUTOSUBS_MAILBOX_DIR__";
 const BUNDLED_TEMPLATE: &str = "resources/AutoSubs.bundled.lua";
 const PLAIN_TEMPLATE: &str = "resources/AutoSubs.lua";
 
+#[cfg(all(unix, not(target_os = "macos")))]
+const LINUX_SYSTEM_RESOLVE_DIR: &str = "/opt/resolve";
+
+/// Returns true if `dir` is an existing directory we can write into.
+/// Uses a temporary probe file because `metadata().permissions().readonly()`
+/// does not reflect Unix ownership or read-only bind mounts for non-root users.
+#[cfg(any(test, all(unix, not(target_os = "macos"))))]
+fn is_dir_writable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let probe = dir.join(format!(".dubs-write-probe-{}", std::process::id()));
+    match fs::write(&probe, b"") {
+        Ok(()) => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Select the DaVinci Resolve `Fusion/Scripts` root on Linux.
+/// Falls back to the per-user `~/.local/share/DaVinciResolve/Fusion/Scripts`
+/// whenever `system_resolve_dir` (`/opt/resolve`) is absent or read-only
+/// (Flatpak, Distrobox, custom prefix, or root-owned package installs).
+#[cfg(any(test, all(unix, not(target_os = "macos"))))]
+fn linux_scripts_root(system_resolve_dir: &Path, user_support_dir: &Path) -> PathBuf {
+    let system_scripts = system_resolve_dir.join("Fusion").join("Scripts");
+    let user_scripts = user_support_dir.join("Fusion").join("Scripts");
+    if system_resolve_dir.is_dir() && is_dir_writable(&system_scripts.join("Utility")) {
+        system_scripts
+    } else {
+        user_scripts
+    }
+}
+
 /// Entry point from Tauri setup. Never fails the app: anything unexpected is a
 /// `tracing::warn` and we move on.
 pub fn install_resolve_scripts(app: &tauri::AppHandle) {
@@ -49,10 +85,27 @@ pub fn install_resolve_scripts(app: &tauri::AppHandle) {
     // happen after AutoSubs starts — wait for it rather than skipping script
     // installation for the whole session. We still never create the tree
     // ourselves, so on machines without Resolve this thread just sleeps.
-    while !fusion_support_dir().is_some_and(|p| p.is_dir()) {
+    // On Linux, also treat `/opt/resolve` as a Resolve installation so a
+    // read-only system install still auto-syncs to `~/.local/share/DaVinciResolve`.
+    while !fusion_support_dir().is_some_and(|p| p.is_dir())
+        && !{
+            #[cfg(all(unix, not(target_os = "macos")))]
+            {
+                Path::new(LINUX_SYSTEM_RESOLVE_DIR).is_dir()
+            }
+            #[cfg(not(all(unix, not(target_os = "macos"))))]
+            {
+                false
+            }
+        }
+    {
         std::thread::sleep(std::time::Duration::from_secs(5));
     }
-    if let Err(e) = install(app, false) {
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let create_tree = true;
+    #[cfg(not(all(unix, not(target_os = "macos"))))]
+    let create_tree = false;
+    if let Err(e) = install(app, create_tree) {
         tracing::warn!("resolve script install skipped: {e}");
     }
 }
@@ -78,6 +131,9 @@ fn install<R: tauri::Runtime>(app: &tauri::AppHandle<R>, create_tree: bool) -> R
     if !support.is_dir() && !create_tree {
         return Ok(());
     }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let scripts_root = linux_scripts_root(Path::new(LINUX_SYSTEM_RESOLVE_DIR), &support);
+    #[cfg(not(all(unix, not(target_os = "macos"))))]
     let scripts_root = support.join("Fusion").join("Scripts");
 
     // Remove the 3.10.0 startup scriptlib before anything that can fail, so an
@@ -123,7 +179,7 @@ fn install<R: tauri::Runtime>(app: &tauri::AppHandle<R>, create_tree: bool) -> R
     write_template(
         &resource_dir,
         launcher_template(&resource_dir),
-        &scripts_root.join("Utility").join("AutoSubs.lua"),
+        &scripts_root.join("Utility").join("DUBS.lua"),
         &resources_bytes,
         &executable_bytes,
         &mailbox_expr,
@@ -415,6 +471,47 @@ mod tests {
         let template = b"[[__AUTOSUBS_RESOURCES_FOLDER__]]/x and [[__AUTOSUBS_RESOURCES_FOLDER__]]/y".to_vec();
         let out = substitute(template, b"R", b"E");
         assert_eq!(out, b"[[R]]/x and [[R]]/y".to_vec());
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    #[test]
+    fn linux_scripts_root_falls_back_when_system_absent_or_readonly() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let base = std::env::temp_dir().join(format!("dubs-linux-scripts-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let absent_system = base.join("opt-missing");
+        let user_support = base.join("user-resolve");
+        let expected_fallback = user_support.join("Fusion").join("Scripts");
+
+        // Absent /opt/resolve (Flatpak / Distrobox / custom prefix) -> user fallback.
+        assert_eq!(
+            linux_scripts_root(&absent_system, &user_support),
+            expected_fallback
+        );
+
+        // Existing /opt/resolve without writable Fusion/Scripts/Utility -> user fallback.
+        let ro_system = base.join("opt-readonly");
+        let ro_utility = ro_system.join("Fusion").join("Scripts").join("Utility");
+        fs::create_dir_all(&ro_utility).unwrap();
+        let mut perms = fs::metadata(&ro_utility).unwrap().permissions();
+        perms.set_mode(0o555);
+        fs::set_permissions(&ro_utility, perms).unwrap();
+        assert_eq!(
+            linux_scripts_root(&ro_system, &user_support),
+            expected_fallback
+        );
+
+        // Writable /opt/resolve/Fusion/Scripts/Utility -> system scripts root.
+        let mut rw_perms = fs::metadata(&ro_utility).unwrap().permissions();
+        rw_perms.set_mode(0o755);
+        fs::set_permissions(&ro_utility, rw_perms).unwrap();
+        assert_eq!(
+            linux_scripts_root(&ro_system, &user_support),
+            ro_system.join("Fusion").join("Scripts")
+        );
+
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[cfg(target_os = "macos")]

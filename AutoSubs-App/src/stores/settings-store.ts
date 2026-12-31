@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
   // Processing settings
   model: 0,
+  modelId: "tinyasr:en-es-it-pt",
   importedModels: [],
   // Always the current catalogue size, so the saved value tells the next
   // version which built-in count the saved `model` index was based on.

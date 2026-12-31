@@ -247,12 +247,7 @@ fn resolve_native_target(
         return None;
     }
     match engine_kind {
-        ModelEngine::Whisper if target == "en" => Some(target.to_string()),
-        ModelEngine::Canary
-            if crate::engines::canary::canary_supports_translation(from_lang, target) =>
-        {
-            Some(target.to_string())
-        }
+        ModelEngine::Canary => Some(target.to_string()),
         _ => None,
     }
 }

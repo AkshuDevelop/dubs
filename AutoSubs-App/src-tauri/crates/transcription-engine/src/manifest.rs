@@ -106,6 +106,9 @@ pub struct ModelEntry {
     /// Display metadata consumed by the frontend. Optional for backend-only use.
     #[serde(default)]
     pub ui: Option<Ui>,
+    /// Whether this model ships pre-bundled inside installer resources.
+    #[serde(default)]
+    pub bundled: bool,
 }
 
 impl ModelEntry {
@@ -121,6 +124,8 @@ impl ModelEntry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Engine {
+    TinyAsr,
+    TranscribeCpp,
     Whisper,
     Parakeet,
     Moonshine,
@@ -236,24 +241,17 @@ mod orukeet_tests {
     use super::*;
 
     #[test]
-    fn pinned_orukeet_uses_flat_parakeet_layout() {
-        let model = MANIFEST.get("orukeet").unwrap();
-        assert_eq!(model.engine, Engine::Parakeet);
-        assert_eq!(model.quantization, Some(Quant::Int8));
-        let Source::Hf { repo, files } = &model.source else { panic!("expected HF") };
-        assert_eq!(repo, "oruk/orukeet");
-        for file in files {
-            assert!(file.is_renamed());
-            assert_eq!(file.revision(), "1751fce6ecde442f14543cf1804800c49b3e415c");
-        }
-        for required in ["config.json", "encoder-model.int8.onnx", "decoder_joint-model.int8.onnx", "nemo128.onnx", "vocab.txt", "LICENSE-WEIGHTS.txt", "NOTICE.txt", "LICENSE-PREPROCESSOR.txt", "LICENSE-CONVERTER.txt"] {
-            assert!(files.iter().any(|f| f.dest() == required));
-        }
-        let ui = model.ui.as_ref().unwrap();
-        assert_eq!(ui.accuracy, Some(5.0));
-        assert_eq!(ui.speed, Some(5.0));
-        let LanguageSupport::Restricted { languages } = &ui.language_support else { panic!("expected restricted") };
-        assert_eq!(ui.best_for.as_deref(), Some(languages.as_slice()));
+    fn dubs_catalog_has_38_tinyasr_and_14_gguf_models() {
+        let tinyasr = MANIFEST.models.iter().filter(|m| m.engine == Engine::TinyAsr).count();
+        let gguf = MANIFEST.models.iter().filter(|m| m.engine == Engine::TranscribeCpp).count();
+        let whisper = MANIFEST.models.iter().filter(|m| m.engine == Engine::Whisper).count();
+        assert_eq!(tinyasr, 38, "expected 38 TinyASR packs");
+        assert_eq!(gguf, 14, "expected 14 transcribe-cpp GGUF models");
+        assert_eq!(whisper, 0, "zero Whisper models permitted");
+        let default_model = MANIFEST.get("tinyasr:en-es-it-pt").expect("bundled default missing");
+        assert!(default_model.bundled);
+        let parakeet = MANIFEST.get("parakeet-unified-en-0.6b").expect("parakeet-unified-en-0.6b missing");
+        assert_eq!(parakeet.engine, Engine::TranscribeCpp);
         let old: FileSpec = serde_json::from_str(r#""config.json""#).unwrap();
         let renamed: FileSpec = serde_json::from_str(r#"{"path":"onnx/config.json","dest":"config.json"}"#).unwrap();
         assert_eq!(old.revision(), "main");
@@ -356,8 +354,8 @@ mod tests {
     #[test]
     fn manifest_parses_and_is_nonempty() {
         let m = &*MANIFEST;
-        assert_eq!(m.schema_version, 1);
-        assert!(!m.models.is_empty(), "manifest has no models");
+        assert_eq!(m.schema_version, 2);
+        assert_eq!(m.models.len(), 52, "expected 38 TinyASR + 14 GGUF models");
     }
 
     #[test]
@@ -418,6 +416,7 @@ mod tests {
     #[test]
     fn aligner_is_wellformed() {
         let a = aligner();
+        assert!(MANIFEST.schema_version >= 1);
         assert!(!a.id.is_empty(), "aligner id must be set");
         assert_eq!(
             a.repo.split('/').count(),
@@ -506,7 +505,9 @@ mod tests {
             assert!(
                 matches!(
                     e.engine,
-                    Engine::Whisper
+                    Engine::TinyAsr
+                        | Engine::TranscribeCpp
+                        | Engine::Whisper
                         | Engine::Parakeet
                         | Engine::Moonshine
                         | Engine::SenseVoice

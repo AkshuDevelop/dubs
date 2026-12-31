@@ -37,8 +37,8 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::Mutex;
 
-const RESOLVE_OFFLINE_MESSAGE: &str = "DaVinci Resolve is not running or the AutoSubs bridge is unavailable. \
-     Open DaVinci Resolve and run Workspace → Scripts → AutoSubs \
+const RESOLVE_OFFLINE_MESSAGE: &str = "DaVinci Resolve is not running or the DUBS bridge is unavailable. \
+     Open DaVinci Resolve and run Workspace → Scripts → Utility → DUBS \
      (once per Resolve session).";
 
 /// How long to wait for the Lua side to ack a fresh request before declaring
@@ -101,10 +101,10 @@ fn next_request_id() -> String {
     (unix_millis() * 1000 + counter).to_string()
 }
 
-/// `<data_local_dir>/com.autosubs/resolve-bridge`, matching the Lua side.
+/// `<data_local_dir>/com.akshudevelop.dubs/resolve-bridge`, matching the Lua side.
 pub(crate) fn mailbox_dir() -> Result<PathBuf, String> {
     dirs::data_local_dir()
-        .map(|d| d.join("com.autosubs").join("resolve-bridge"))
+        .map(|d| d.join("com.akshudevelop.dubs").join("resolve-bridge"))
         .ok_or_else(|| "could not determine the local data directory".to_string())
 }
 

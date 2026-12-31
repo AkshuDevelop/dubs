@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2.0.0",
-  "productName": "AutoSubs",
-  "version": "3.11.0",
-  "identifier": "com.autosubs",
+  "productName": "DUBS",
+  "version": "1.0.0",
+  "identifier": "com.akshudevelop.dubs",
   "build": {
     "beforeDevCommand": "npm run dev:frontend",
     "devUrl": "http://localhost:1420",
@@ -29,9 +29,9 @@
     "active": true,
     "targets": [
       "nsis",
-      "app",
       "deb",
-      "rpm"
+      "rpm",
+      "appimage"
     ],
     "icon": [
       "icons/32x32.png",
@@ -43,25 +43,22 @@
     "resources": [
       "resources/"
     ],
-    "macOS": {
-      "minimumSystemVersion": "13.3"
-    },
     "linux": {
       "deb": {
-        "desktopTemplate": "./linux/autosubs.desktop",
+        "desktopTemplate": "./linux/dubs.desktop",
         "postInstallScript": "./linux/postinst.sh",
         "depends": [
           "ffmpeg"
         ],
         "files": {
-          "/opt/resolve/Fusion/Scripts/Utility/AutoSubs.lua": "gen-resolve-linux/AutoSubs.lua",
-          "/etc/xdg/autostart/com.autosubs.resolve-launcher.desktop": "gen-resolve-linux/com.autosubs.resolve-launcher.desktop",
-          "/usr/lib/autosubs/resources/AutoSubs.lua": "resources/AutoSubs.lua",
-          "/usr/lib/autosubs/resources/modules": "resources/modules/"
+          "/opt/resolve/Fusion/Scripts/Utility/DUBS.lua": "gen-resolve-linux/DUBS.lua",
+          "/etc/xdg/autostart/com.akshudevelop.dubs.resolve-launcher.desktop": "gen-resolve-linux/com.akshudevelop.dubs.resolve-launcher.desktop",
+          "/usr/lib/dubs/resources/DUBS.lua": "resources/AutoSubs.lua",
+          "/usr/lib/dubs/resources/modules": "resources/modules/"
         }
       },
       "rpm": {
-        "desktopTemplate": "./linux/autosubs.desktop",
+        "desktopTemplate": "./linux/dubs.desktop",
         "postInstallScript": "./linux/postinst.sh",
         "epoch": 0,
         "release": "1",
@@ -73,10 +70,10 @@
           "ffmpeg"
         ],
         "files": {
-          "/opt/resolve/Fusion/Scripts/Utility/AutoSubs.lua": "gen-resolve-linux/AutoSubs.lua",
-          "/etc/xdg/autostart/com.autosubs.resolve-launcher.desktop": "gen-resolve-linux/com.autosubs.resolve-launcher.desktop",
-          "/usr/lib/autosubs/resources/AutoSubs.lua": "resources/AutoSubs.lua",
-          "/usr/lib/autosubs/resources/modules": "resources/modules/"
+          "/opt/resolve/Fusion/Scripts/Utility/DUBS.lua": "gen-resolve-linux/DUBS.lua",
+          "/etc/xdg/autostart/com.akshudevelop.dubs.resolve-launcher.desktop": "gen-resolve-linux/com.akshudevelop.dubs.resolve-launcher.desktop",
+          "/usr/lib/dubs/resources/DUBS.lua": "resources/AutoSubs.lua",
+          "/usr/lib/dubs/resources/modules": "resources/modules/"
         }
       }
     },
@@ -85,28 +82,13 @@
         "template": "./windows/custom_installer.nsi",
         "installerHooks": "./windows/hooks.nsi",
         "installerIcon": "icons/icon.ico"
-      },
-      "certificateThumbprint": "4913cafc886d055b1634b0e191ede45034563b4a",
-      "timestampUrl": "http://time.certum.pl",
-      "digestAlgorithm": "sha256",
-      "signCommand": {
-        "cmd": "powershell.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "./windows/sign.ps1",
-          "%1"
-        ]
       }
-    },
-    "createUpdaterArtifacts": true
+    }
   },
   "plugins": {
     "cli": {
-      "description": "AutoSubs — transcribe and diarize an audio or video file to JSON. Run with no arguments to open the desktop app.",
-      "longDescription": "Transcribe a local audio or video file and print the transcript as JSON. Runs headlessly (no window) and exits when given arguments; with no arguments it launches the AutoSubs desktop interface.",
+      "description": "DUBS — transcribe and diarize an audio or video file for DaVinci Resolve. Run with no arguments to open the desktop app.",
+      "longDescription": "Transcribe a local audio or video file and print the transcript as JSON, SRT, VTT, or plain text. Runs headlessly (no window) and exits when given arguments; with no arguments it launches the DUBS desktop interface.",
       "args": [
         {
           "name": "input",
@@ -228,7 +210,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFENjNBQjZFRkVCQTQxQTkKUldTcFFiciticXRqcmZtTlRWRzdnSHhBMFVNZkxvOGFRZThXdXFNQjFzakxqNDF0bUFyWkhwckUK",
       "endpoints": [
-        "https://github.com/tmoroney/auto-subs/releases/latest/download/latest.json"
+        "https://github.com/AkshuDevelop/dubs/releases/latest/download/latest.json"
       ]
     }
   }

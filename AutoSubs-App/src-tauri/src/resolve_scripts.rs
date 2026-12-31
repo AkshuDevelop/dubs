@@ -123,7 +123,7 @@ fn install<R: tauri::Runtime>(app: &tauri::AppHandle<R>, create_tree: bool) -> R
     write_template(
         &resource_dir,
         launcher_template(&resource_dir),
-        &scripts_root.join("Utility").join("AutoSubs.lua"),
+        &scripts_root.join("Utility").join("DUBS.lua"),
         &resources_bytes,
         &executable_bytes,
         &mailbox_expr,

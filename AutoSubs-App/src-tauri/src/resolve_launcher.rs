@@ -42,11 +42,11 @@ const LOCK_WAIT: Duration = Duration::from_secs(5);
 const STOP_WAIT: Duration = Duration::from_secs(3);
 
 #[cfg(target_os = "macos")]
-const LAUNCH_AGENT_LABEL: &str = "com.autosubs.resolve-launcher";
+const LAUNCH_AGENT_LABEL: &str = "com.akshudevelop.dubs.resolve-launcher";
 #[cfg(target_os = "windows")]
-const RUN_VALUE_NAME: &str = "AutoSubs";
+const RUN_VALUE_NAME: &str = "DUBS";
 #[cfg(all(unix, not(target_os = "macos")))]
-const AUTOSTART_FILE: &str = "com.autosubs.resolve-launcher.desktop";
+const AUTOSTART_FILE: &str = "com.akshudevelop.dubs.resolve-launcher.desktop";
 
 #[derive(Serialize)]
 pub struct OpenFromResolveStatus {
@@ -121,7 +121,7 @@ fn is_supported() -> bool {
 }
 
 fn state_dir() -> Option<PathBuf> {
-    dirs::data_local_dir().map(|d| d.join("com.autosubs"))
+    dirs::data_local_dir().map(|d| d.join("com.akshudevelop.dubs"))
 }
 
 fn disabled_marker() -> Option<PathBuf> {
@@ -437,10 +437,10 @@ fn autostart_entry(exe: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=AutoSubs\n\
-         Comment=Opens AutoSubs when you run it from DaVinci Resolve\n\
+         Name=DUBS\n\
+         Comment=Opens DUBS when you run it from DaVinci Resolve\n\
          Exec={} {WATCHER_FLAG}\n\
-         Icon=autosubs\n\
+         Icon=dubs\n\
          Terminal=false\n\
          NoDisplay=true\n\
          X-GNOME-Autostart-enabled=true\n",
@@ -504,7 +504,7 @@ fn unregister() -> Result<(), String> {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 fn hidden_autostart_entry() -> String {
-    "[Desktop Entry]\nType=Application\nName=AutoSubs\nHidden=true\n".into()
+    "[Desktop Entry]\nType=Application\nName=DUBS\nHidden=true\n".into()
 }
 
 #[cfg(test)]
@@ -548,7 +548,7 @@ mod tests {
         assert_eq!(from_pkg, launch_agent_plist(Path::new(&exe)));
     }
 
-    /// The package's entry must equal ours for /usr/bin/autosubs, or register()
+    /// The package's entry must equal ours for /usr/bin/dubs, or register()
     /// can't tell that it already starts this binary.
     #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
@@ -556,7 +556,7 @@ mod tests {
         let script = include_str!("../../scripts/gen-resolve-linux.js");
         let start = script.find("const AUTOSTART_ENTRY = `").expect("entry") + "const AUTOSTART_ENTRY = `".len();
         let end = start + script[start..].find('`').expect("entry end");
-        assert_eq!(&script[start..end], autostart_entry(Path::new("/usr/bin/autosubs")));
+        assert_eq!(&script[start..end], autostart_entry(Path::new("/usr/bin/dubs")));
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]

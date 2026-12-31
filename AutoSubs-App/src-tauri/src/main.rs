@@ -264,7 +264,7 @@ fn create_main_window(app: &tauri::AppHandle) -> tauri::Result<tauri::WebviewWin
     #[allow(unused_mut)]
     let mut builder =
         tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
-            .title("AutoSubs")
+            .title("DUBS")
             .inner_size(780.0, 700.0)
             .decorations(true)
             .accept_first_mouse(true)
@@ -479,11 +479,11 @@ fn main() {
 
             crate::adobe_bridge::init_adobe_server(app.handle().clone());
 
-            // Set window title to "AutoSubs" on Windows and Linux for taskbar display
+            // Set window title to "DUBS" on Windows and Linux for taskbar display
             #[cfg(any(target_os = "windows", target_os = "linux"))]
             {
                 if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.set_title("AutoSubs");
+                    let _ = window.set_title("DUBS");
                 }
             }
 
@@ -594,7 +594,7 @@ fn main() {
                     // The Tauri updater only supports AppImage on Linux; we distribute .deb and
                     // Flatpak instead. Fetch latest.json ourselves and emit a link for the user.
                     let current = handle.package_info().version.to_string();
-                    let endpoint = "https://github.com/tmoroney/auto-subs/releases/latest/download/latest.json";
+                    let endpoint = "https://github.com/AkshuDevelop/dubs/releases/latest/download/latest.json";
                     if let Ok(client) = reqwest::Client::builder()
                         .timeout(Duration::from_secs(10))
                         .build()

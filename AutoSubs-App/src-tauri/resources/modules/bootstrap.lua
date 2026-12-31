@@ -39,12 +39,12 @@ end
 
 local function mailbox_dir(platform)
     if platform == "Windows" then
-        return (os.getenv("LOCALAPPDATA") or "") .. "\\com.autosubs\\resolve-bridge"
+        return (os.getenv("LOCALAPPDATA") or "") .. "\\com.akshudevelop.dubs\\resolve-bridge"
     elseif platform == "OSX" then
-        return os.getenv("HOME") .. "/Library/Application Support/com.autosubs/resolve-bridge"
+        return os.getenv("HOME") .. "/Library/Application Support/com.akshudevelop.dubs/resolve-bridge"
     else
         return (os.getenv("XDG_DATA_HOME") or (os.getenv("HOME") .. "/.local/share"))
-            .. "/com.autosubs/resolve-bridge"
+            .. "/com.akshudevelop.dubs/resolve-bridge"
     end
 end
 

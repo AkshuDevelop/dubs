@@ -1,0 +1,26 @@
+DUBS (DaVinci + Subs)
+https://github.com/AkshuDevelop/dubs
+Copyright (c) 2026 AkshuDevelop
+
+DUBS is a derivative work based on AutoSubs by Tom Moroney:
+  https://github.com/tmoroney/auto-subs
+  Copyright (c) 2023 Tom Moroney
+  Licensed under the MIT License.
+
+DUBS integrates or distributes components from the following third-party projects:
+
+- tinyasr (dkaraush/tinyasr)
+  https://github.com/dkaraush/tinyasr
+  Licensed under the Apache License, Version 2.0.
+
+- transcribe.cpp (handy-computer/transcribe.cpp)
+  https://github.com/handy-computer/transcribe.cpp
+  Licensed under the MIT License.
+
+- Silero VAD (snakers4/silero-vad)
+  https://github.com/snakers4/silero-vad
+  Licensed under the MIT License.
+
+- Optional downloaded model weights carry their own upstream licenses
+  (Apache-2.0, CC-BY-4.0, MIT, or CC-BY-NC-4.0 for the optional Meta MMS
+  forced aligner). See THIRD_PARTY_LICENSES.md for the full breakdown.

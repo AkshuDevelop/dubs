@@ -5,6 +5,20 @@ All notable changes to DUBS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2027-01-01
+
+Polish and onboarding release bringing a brand-new original icon, always-visible animated caption previews, real app screenshots, and a streamlined beginner-friendly README.
+
+### Added
+
+- **New original DUBS icon**: Replaced legacy artwork across the desktop app, Linux/Windows bundles, and web assets with a clean, watermark-free DUBS icon (`dubs-icon.svg` and `dubs-logo.png`).
+- **Real app screenshots & refreshed README**: Added four dark-mode screenshots under `docs/screenshots/` (`hero-overview.png`, `caption-templates.png`, `model-hub.png`, `review-and-safezone.png`) and rewrote `README.md` with plain-English guides and a quick model picker.
+
+### Changed
+
+- **Always-visible animated caption previews**: All 28 built-in caption templates now render live sample text (`"Your story starts right here."`) immediately with smooth CSS animations even before loading audio or generating subtitles.
+- **Included v1.0.2 reliability fixes**: Carries forward zero-drift frame-boundary timing, aspect-ratio-aware safe caption margins, the clear `RAM: <N> MB` status pill with idle auto-free, and the mandatory Review & Edit gate before sending clips to DaVinci Resolve.
+
 ## [1.0.2] - 2027-01-01
 
 UX, timing, aspect-ratio, and caption-review release fixing five critical root causes across the React UI, Rust transcription engine, and DaVinci Resolve Lua bridge.

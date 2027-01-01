@@ -9,7 +9,7 @@ resolver = "2"
 
 [package]
 name = "dubs"
-version = "1.0.2"
+version = "1.1.0"
 description = "DUBS — Fast, lightweight, local-first AI subtitles for DaVinci Resolve"
 authors = ["AkshuDevelop"]
 edition = "2024"

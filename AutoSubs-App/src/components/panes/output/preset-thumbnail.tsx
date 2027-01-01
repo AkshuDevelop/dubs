@@ -1,8 +1,10 @@
 import * as React from "react";
-import { Check, Image as ImageIcon } from "lucide-react";
+import { Check } from "lucide-react";
 import { CaptionPreset } from "@/types";
 import { cn } from "@/lib/utils";
 import { CAPTION_PREVIEW_DIR, previewSrc } from "@/lib/caption-previews";
+import { PresetLivePreview } from "@/components/shared/preset-preview-grid";
+import type { AspectRatioClass } from "@/lib/project-aspect";
 
 /**
  * Directory (under the app local data dir) holding one thumbnail per animated
@@ -12,19 +14,19 @@ import { CAPTION_PREVIEW_DIR, previewSrc } from "@/lib/caption-previews";
 export { CAPTION_PREVIEW_DIR };
 
 /**
- * Preview thumbnail for an animated caption preset. Falls back to a
- * placeholder until a preview image has been captured for the preset.
- *
- * Only animated presets have previews — regular Resolve templates render
- * without a thumbnail and without reserving space for one.
+ * Preview thumbnail for an animated caption preset. Renders a live
+ * GPU-composited sample-text preview immediately, and upgrades to the rendered
+ * Resolve PNG when one has been captured.
  */
 export function PresetThumbnail({
   preset,
   selected,
+  aspectKind = "landscape_16_9",
   className,
 }: {
   preset: CaptionPreset;
   selected?: boolean;
+  aspectKind?: AspectRatioClass;
   className?: string;
 }) {
   const [src, setSrc] = React.useState<string | null>(null);
@@ -57,10 +59,9 @@ export function PresetThumbnail({
   return (
     <div
       className={cn(
-        // Previews render with a transparent background, so they sit on a dark
-        // neutral in both themes: captions are designed to overlay footage, and
-        // light-filled text is invisible against a light card.
-        "relative flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden rounded border bg-neutral-800",
+        // Previews render with a dark neutral background so light-filled text
+        // stays legible in both themes even without footage behind it.
+        "relative flex h-9 w-16 shrink-0 items-center justify-center overflow-hidden rounded border bg-zinc-950",
         selected ? "border-primary" : "border-border",
         className,
       )}
@@ -77,7 +78,12 @@ export function PresetThumbnail({
           onError={() => setFailed(true)}
         />
       ) : (
-        <ImageIcon className="size-4 text-white/40" />
+        <PresetLivePreview
+          preset={preset}
+          aspectKind={aspectKind}
+          size="card"
+          className="absolute inset-0 h-full min-h-0 w-full pt-5"
+        />
       )}
 
       {selected && (

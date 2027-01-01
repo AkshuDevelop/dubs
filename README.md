@@ -1,175 +1,177 @@
 <div align="center">
 
-<h1>DUBS</h1>
+<img src="AutoSubs-App/public/dubs-icon.svg" alt="DUBS" width="96" />
 
-<p><strong>DaVinci Resolve Subtitles — Fast, Lightweight, Zero Whisper</strong></p>
+<h1><strong>DUBS</strong></h1>
+
+<p><em>Fast, free AI subtitles made strictly for DaVinci Resolve — no Whisper, no bloat.</em></p>
 
 <p>
-  <a href="https://github.com/AkshuDevelop/dubs/releases/latest">
-    <img alt="Latest Release" src="https://img.shields.io/github/v/release/AkshuDevelop/dubs?style=flat-square&label=release&color=3b82f6" />
-  </a>
-  <img alt="Platforms" src="https://img.shields.io/badge/platform-Arch%20Linux%20%7C%20Linux%20%7C%20Windows-1793d1?style=flat-square&logo=linux&logoColor=white" />
+  <img alt="Platforms" src="https://img.shields.io/badge/Arch%20Linux%20%7C%20Linux%20%7C%20Windows-1793d1?style=flat-square&logo=linux&logoColor=white" />
   <img alt="DaVinci Resolve" src="https://img.shields.io/badge/DaVinci%20Resolve-Free%20%26%20Studio-e11d48?style=flat-square" />
-  <img alt="Engines" src="https://img.shields.io/badge/engine-TinyASR%20%2B%20transcribe.cpp-10b981?style=flat-square" />
-  <a href="LICENSE">
-    <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square" />
-  </a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square" /></a>
+  <a href="https://github.com/AkshuDevelop/dubs/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/AkshuDevelop/dubs?style=flat-square&label=release&color=3b82f6" /></a>
 </p>
 
-<p>
-  Local-first AI subtitle generation built specifically for <strong>DaVinci Resolve Free &amp; Studio</strong>.<br />
-  No cloud, no subscriptions, no Whisper bloat — works offline out of the box.
-</p>
+<br />
 
-<p>
-  <a href="#installation">Install</a> &bull;
-  <a href="#quick-start-davinci-resolve">Quick Start</a> &bull;
-  <a href="#model-matrix">Models</a> &bull;
-  <a href="#feature-highlights">Features</a> &bull;
-  <a href="#why-dubs">Why DUBS?</a> &bull;
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+<img src="docs/screenshots/hero-overview.png" alt="DUBS workspace overview" width="100%" />
 
 </div>
 
 ---
 
-## Why DUBS?
-
-DUBS is a focused, Linux-first fork of [tmoroney/auto-subs](https://github.com/tmoroney/auto-subs) engineered for speed, reliability, and small disk/memory footprints inside DaVinci Resolve workflows.
-
-| Capability | DUBS | Upstream `tmoroney/auto-subs` |
-| :--- | :--- | :--- |
-| **Inference Stack** | **Zero Whisper** — TinyASR (SIMD CPU) + `transcribe.cpp` (GGUF) | Includes `whisper-rs` + legacy ONNX models |
-| **Offline First-Run** | **Bundled TinyASR** (`en-es-it-pt` + `tinylid` + Silero VAD) ready on launch | Requires downloading a model first |
-| **Model Storage** | **Persistent user-chosen folder** (`app_data_dir/models` default) | Cache-dir risk of OS cleanup / re-downloads |
-| **Linux GPU Acceleration** | **Vulkan GPU** support via `transcribe.cpp` (AMD, Intel, NVIDIA) | CPU/platform-dependent legacy stacks |
-| **Memory & Disk Hygiene** | **Live RAM/VRAM watchdog & Disk GC** for models and temp files | Manual cleanup |
-| **Arch Linux Packaging** | **Native `PKGBUILD`** + Wayland-safe `dubs-launcher` wrapper | `.deb` / `.rpm` focus |
-| **Caption Styling** | **28 cross-platform presets** (5 categories) + **mid-timeline switching** | Standard preset flow |
-| **Resolve Compatibility** | **Free & Studio parity** via sandboxed Fusion Lua + auto-fallback sync | Shared cross-editor architecture |
-
----
-
-## Feature Highlights
-
-- **Mid-Timeline Caption Style Switching** — Switch caption styles mid-timeline across 28 built-in cross-platform presets organized into 5 categories: *Shorts / Reels / Viral*, *YouTube / Creator*, *Cinema / Documentary*, *Podcast / Multi-Speaker*, and *Tech / Gaming / Hooks*. Import and export shareable JSON preset packs.
-- **Hardware Auto-Tuner & Model Info Cards** — Automatically probes your CPU, RAM, and GPU to show a Hardware Fit badge per model, paired with clickable info (`ⓘ`) cards displaying quantization, disk/RAM estimates, accuracy grade, timestamps, and license metadata.
-- **Silence & Filler-Word Detector + Resolve Cut Markers** — Flag dead air and filler words directly in the transcript and push Resolve cut markers to tighten pacing fast.
-- **Bilingual Dual-Line Subtitles** — Edit and preview primary and translated lines together for clean dual-language captions.
-- **Safe-Zone Overlays** — Live preview guides for **9:16** (TikTok / Reels / Shorts), **16:9** (YouTube), and **Broadcast** title/action-safe frames.
-- **Live RAM/VRAM & Disk GC** — Automatic memory watchdog unloads idle weights and lets you reclaim disk space from downloaded models and temporary files.
-- **Zero Clutter** — No Auto-Emoji injection, no Adobe CEP overhead, no bundled telemetry or auto-updater nagging.
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/caption-templates.png" alt="Caption templates gallery" width="100%" /><br />
+      <sub><strong>28 Animated Caption Templates</strong> — Preview every style live with sample text before you transcribe.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/model-hub.png" alt="Model Hub" width="100%" /><br />
+      <sub><strong>Smart Model Hub</strong> — See what runs smoothly on your PC with Instant, Smooth, and Heavy badges.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="docs/screenshots/review-and-safezone.png" alt="Review and safe-zone guides" width="85%" /><br />
+      <sub><strong>Review &amp; Safe-Zone Guides</strong> — Spot filler words, check reading speed, and frame captions safely for Shorts or YouTube.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Model Matrix
+## Why use DUBS?
 
-All models run 100% locally on your machine. Metadata below mirrors [`AutoSubs-App/models.json`](AutoSubs-App/models.json).
-
-### TinyASR (Bundled Offline Default + Language Packs)
-
-Pure-Rust SIMD ASR powered by [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) (Apache-2.0) with `tinylid` language detection and Silero VAD.
-
-| Pack | Status | Size | RAM | Grade | Weight | Languages | Timestamps | License |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `tinyasr:en-es-it-pt` | **Bundled** | 30.7 MB | ~250 MB | B+ | Ultra-Light (CPU Instant) | `en`, `es`, `it`, `pt` | Native word timestamps + punctuation | Apache-2.0 |
-| **38 TinyASR Packs** | On-demand | ~30–38 MB each | ~250 MB | B+ | Ultra-Light (CPU Instant) | **75 languages** (collapsible pack picker) | Native word timestamps + punctuation | Apache-2.0 |
-
-### `transcribe.cpp` GGUF Models (14 Models)
-
-Unified GGUF inference powered by [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) with **Vulkan GPU**, CUDA, or CPU fallback.
-
-| Model | ID | Quant | Size | RAM | Grade | System Weight | Languages | Timestamps | Translation | License |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :--- | :---: | :--- |
-| **Parakeet TDT-CTC 110M** | `parakeet-tdt_ctc-110m` | `Q8_0` | 129 MB | ~0.5 GB | B+ | Ultra-Light (Any CPU) | EN (1) | Native token timestamps | — | CC-BY-4.0 |
-| **Canary 180M Flash** | `canary-180m-flash` | `Q8_0` | 208 MB | ~0.7 GB | B+ | Ultra-Light (Any CPU) | EN, DE, ES, FR (4) | VAD + MMS Aligner | Yes | CC-BY-4.0 |
-| **Granite Speech 5.0 470M TurboCTC** | `granite-speech-5.0-470m-turboctc` | `Q8_0` | 482 MB | ~1.5 GB | A- | Balanced (Best on GPU) | EN (1) | VAD + MMS Aligner | — | Apache-2.0 |
-| **Cohere Transcribe 2 Nano** | `cohere-transcribe-2.0-nano` | `Q8_0` | 503 MB | ~1.5 GB | A- | Balanced (Any Hardware) | 14 languages | Native word timestamps | — | Apache-2.0 |
-| **Parakeet TDT 0.6B v2** | `parakeet-tdt-0.6b-v2` | `Q8_0` | 696 MB | ~2.0 GB | A- | Balanced (Any Hardware) | EN (1) | Native token timestamps | — | CC-BY-4.0 |
-| **Parakeet Unified English 0.6B** | `parakeet-unified-en-0.6b` | `Q8_0` | 697 MB | ~2.0 GB | A- | Balanced (Recommended EN) | EN (1) | Native token timestamps | — | CC-BY-4.0 |
-| **Parakeet TDT 0.6B v3** | `parakeet-tdt-0.6b-v3` | `Q8_0` | 705 MB | ~2.0 GB | A- | Balanced (Recommended EU) | 25 languages (EU + RU/UK) | Native token timestamps | — | CC-BY-4.0 |
-| **Parakeet Ultra** | `parakeet-ultra` | `Q8_0` | 706 MB | ~2.0 GB | A- | Balanced (Any Hardware) | 25 languages (EU + RU/UK) | Native token timestamps | — | CC-BY-4.0 |
-| **Qwen3-ASR 0.6B** | `qwen3-asr-0.6b` | `Q8_0` | 811 MB | ~2.5 GB | A- | Balanced (CPU / GPU) | 30 languages | VAD + MMS Aligner | — | Apache-2.0 |
-| **Parakeet Multitalker English** | `multitalker-parakeet-streaming-0.6b-v1` | `Q8_0` | 833 MB | ~2.5 GB | B | Balanced (CPU / GPU) | EN (1) | Native token timestamps + Overlap Diarize | — | CC-BY-4.0 |
-| **Canary 1B v2** | `canary-1b-v2` | `Q8_0` | 1.07 GB | ~3.5 GB | A- | Medium-Heavy (GPU Preferred) | 25 languages (EU + RU/UK) | VAD + MMS Aligner | Yes | CC-BY-4.0 |
-| **Qwen3-ASR 1.7B** | `qwen3-asr-1.7b` | `Q5_K_M` | 1.41 GB | ~5.0 GB | A | Heavy (GPU Recommended) | 30 languages | VAD + MMS Aligner | — | Apache-2.0 |
-| **Cohere Transcribe 2** | `cohere-transcribe-2.0` | `Q5_K_M` | 1.55 GB | ~5.5 GB | A | Heavy (GPU Recommended) | 14 languages | Native word timestamps | — | Apache-2.0 |
-| **Canary-Qwen 2.5B** | `canary-qwen-2.5b` | `Q5_K_M` | 1.85 GB | ~5.5 GB | A | Heavy (GPU Recommended) | EN (1) | VAD + MMS Aligner | — | CC-BY-4.0 |
-
-> [!NOTE]
-> Models that use `VAD + MMS Aligner` rely on the optional Meta MMS forced-alignment weights (**CC-BY-NC-4.0**, non-commercial use only). See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for full weight licensing.
+- **100% offline & private:** Your audio never leaves your computer — zero accounts, subscriptions, or cloud fees.
+- **Ready on first launch:** Ships with a fast, tiny starter model built in so you can transcribe immediately.
+- **Free & Studio friendly:** Works identically in both DaVinci Resolve Free and Studio.
+- **Easy on your PC:** Shows live RAM usage and automatically frees memory when idle.
+- **Built for Linux & Windows:** Clean native packages with Vulkan GPU support and zero clutter.
 
 ---
 
-## Installation
+## 3-Step Quick Start
 
-Grab the latest build from the [Releases page](https://github.com/AkshuDevelop/dubs/releases/latest).
+### 1. Install DUBS
 
-### Arch Linux (Recommended)
+Download the latest build from [Releases](https://github.com/AkshuDevelop/dubs/releases/latest):
 
-Install a prebuilt `.pkg.tar.zst` package:
-```bash
-sudo pacman -U dubs-*.pkg.tar.zst
-```
+- **Arch Linux** (`.pkg.tar.zst`):
+  ```bash
+  sudo pacman -U dubs-*.pkg.tar.zst
+  ```
+- **Ubuntu / Debian** (`.deb`):
+  ```bash
+  sudo apt install ./dubs_*_amd64.deb
+  ```
+- **Fedora / openSUSE** (`.rpm`):
+  ```bash
+  sudo dnf install ./dubs-*.x86_64.rpm
+  ```
+- **Portable Linux** (`.AppImage`):
+  ```bash
+  chmod +x DUBS-*.AppImage && ./DUBS-*.AppImage
+  ```
+- **Windows:** Run **`DUBS-Setup.exe`**.
 
-Or build natively from [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD):
-```bash
-cd packaging/arch
-makepkg -si
-```
+### 2. Launch from DaVinci Resolve
 
-Optional Vulkan GPU drivers (recommended for faster GGUF transcription):
-- **AMD:** `sudo pacman -S vulkan-radeon`
-- **Intel:** `sudo pacman -S vulkan-intel`
-- **NVIDIA:** `sudo pacman -S nvidia-utils`
+Open your timeline in DaVinci Resolve, then click:
 
-### Debian / Ubuntu (`.deb`)
+**Workspace &rarr; Scripts &rarr; Utility &rarr; DUBS**
 
-```bash
-sudo apt install ./dubs_*_amd64.deb
-```
+### 3. Transcribe, review, and send
 
-### Fedora / openSUSE (`.rpm`)
-
-```bash
-sudo dnf install ./dubs-*.x86_64.rpm
-```
-
-### Portable Linux (`.AppImage`)
-
-```bash
-chmod +x DUBS-*.AppImage
-./DUBS-*.AppImage
-```
-
-### Windows
-
-Download and run **`DUBS-Setup.exe`** from the [latest release](https://github.com/AkshuDevelop/dubs/releases/latest).
+Pick a style, click **Transcribe**, tweak any words you like, and press **Send to DaVinci Resolve Timeline**.
 
 ---
 
-## Quick Start (DaVinci Resolve)
+## Which model should I pick?
 
-Works identically on **DaVinci Resolve Free** and **DaVinci Resolve Studio** — no Studio-only external scripting API required.
+| Need | Recommended Model | Size | Speed |
+| :--- | :--- | :---: | :--- |
+| **Tiny / Instant** | `TinyASR (en-es-it-pt)` *(bundled)* | 30.7 MB | Instant on any CPU |
+| **Balanced English** | `Parakeet Unified English 0.6B` | 697 MB | Fast on CPU or GPU |
+| **Best Multilingual** | `Parakeet TDT 0.6B v3` *(25 languages)* | 705 MB | Fast on CPU or GPU |
+| **Maximum Accuracy** | `Qwen3-ASR 1.7B` *(30 languages)* | 1.41 GB | Best with GPU |
 
-1. Open your project and timeline in **DaVinci Resolve**.
-2. Go to **Workspace &rarr; Scripts &rarr; Utility &rarr; DUBS** to start the bridge and open DUBS.
-3. Click **Transcribe** (uses bundled TinyASR offline by default, or any downloaded GGUF model), review/style captions, and send them back to your timeline.
+<details>
+<summary>See all 52 models</summary>
 
-> [!TIP]
-> **Wayland users:** The desktop entry launches DUBS through `dubs-launcher`, which automatically sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Wayland sessions (unless you already set it) to prevent blank windows and WebKitGTK compositing glitches.
->
-> **Custom/Flatpak/read-only `/opt/resolve`:** On Linux, DUBS automatically falls back to syncing `DUBS.lua` into `~/.local/share/DaVinciResolve/Fusion/Scripts/Utility/DUBS.lua`. See [docs/arch-linux.md](docs/arch-linux.md) for extra Linux notes.
+| Model | Engine | Size | RAM | Languages | License |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| TinyASR (en-es-it-pt) *(bundled)* | TinyASR | 30.7MB | ~250 MB | en, es, it, pt | Apache-2.0 |
+| TinyASR (hi-mr-ur) | TinyASR | 30.4MB | ~250 MB | hi, mr, ur | Apache-2.0 |
+| TinyASR (ta-te-kn-ml) | TinyASR | 37.0MB | ~250 MB | ta, te, kn, ml | Apache-2.0 |
+| TinyASR (gu-bn-pa-si-or-as) | TinyASR | 36.5MB | ~250 MB | gu, bn, pa, si, or, as | Apache-2.0 |
+| TinyASR (bn) | TinyASR | 34.2MB | ~250 MB | bn | Apache-2.0 |
+| TinyASR (zh) | TinyASR | 35.5MB | ~250 MB | zh | Apache-2.0 |
+| TinyASR (yue) | TinyASR | 37.9MB | ~250 MB | yue | Apache-2.0 |
+| TinyASR (ja) | TinyASR | 37.0MB | ~250 MB | ja | Apache-2.0 |
+| TinyASR (ko) | TinyASR | 36.0MB | ~250 MB | ko | Apache-2.0 |
+| TinyASR (fr-de) | TinyASR | 30.8MB | ~250 MB | fr, de | Apache-2.0 |
+| TinyASR (ar) | TinyASR | 29.8MB | ~250 MB | ar | Apache-2.0 |
+| TinyASR (en-ru-uk) | TinyASR | 31.9MB | ~250 MB | en, ru, uk | Apache-2.0 |
+| TinyASR (id-ms) | TinyASR | 29.9MB | ~250 MB | id, ms | Apache-2.0 |
+| TinyASR (vi) | TinyASR | 35.1MB | ~250 MB | vi | Apache-2.0 |
+| TinyASR (th-lo) | TinyASR | 35.1MB | ~250 MB | th, lo | Apache-2.0 |
+| TinyASR (tr-az) | TinyASR | 29.9MB | ~250 MB | tr, az | Apache-2.0 |
+| TinyASR (nl-sv-no-da-is-af) | TinyASR | 36.5MB | ~250 MB | nl, sv, no, da, is, af | Apache-2.0 |
+| TinyASR (pl-cs-sk) | TinyASR | 30.3MB | ~250 MB | pl, cs, sk | Apache-2.0 |
+| TinyASR (bg-sr-hr-bs-sl-mk) | TinyASR | 35.1MB | ~250 MB | bg, sr, hr, bs, sl, mk | Apache-2.0 |
+| TinyASR (ro-sq) | TinyASR | 35.1MB | ~250 MB | ro, sq | Apache-2.0 |
+| TinyASR (hu-fi-et) | TinyASR | 36.0MB | ~250 MB | hu, fi, et | Apache-2.0 |
+| TinyASR (lt-lv) | TinyASR | 35.1MB | ~250 MB | lt, lv | Apache-2.0 |
+| TinyASR (el) | TinyASR | 34.2MB | ~250 MB | el | Apache-2.0 |
+| TinyASR (he) | TinyASR | 36.0MB | ~250 MB | he | Apache-2.0 |
+| TinyASR (fa) | TinyASR | 34.2MB | ~250 MB | fa | Apache-2.0 |
+| TinyASR (en-fa) | TinyASR | 28.7MB | ~250 MB | en, fa | Apache-2.0 |
+| TinyASR (en-km) | TinyASR | 28.7MB | ~250 MB | en, km | Apache-2.0 |
+| TinyASR (am) | TinyASR | 35.0MB | ~250 MB | am | Apache-2.0 |
+| TinyASR (be) | TinyASR | 35.1MB | ~250 MB | be | Apache-2.0 |
+| TinyASR (ka-hy) | TinyASR | 35.1MB | ~250 MB | ka, hy | Apache-2.0 |
+| TinyASR (kk-ky) | TinyASR | 36.0MB | ~250 MB | kk, ky | Apache-2.0 |
+| TinyASR (ku) | TinyASR | 35.1MB | ~250 MB | ku | Apache-2.0 |
+| TinyASR (mn) | TinyASR | 35.0MB | ~250 MB | mn | Apache-2.0 |
+| TinyASR (my) | TinyASR | 34.2MB | ~250 MB | my | Apache-2.0 |
+| TinyASR (tg) | TinyASR | 35.0MB | ~250 MB | tg | Apache-2.0 |
+| TinyASR (tk) | TinyASR | 35.1MB | ~250 MB | tk | Apache-2.0 |
+| TinyASR (tt-ba) | TinyASR | 36.0MB | ~250 MB | tt, ba | Apache-2.0 |
+| TinyASR (uz) | TinyASR | 32.6MB | ~250 MB | uz | Apache-2.0 |
+| Parakeet TDT-CTC 110M | transcribe.cpp | 129MB | ~0.5 GB | en | CC-BY-4.0 |
+| Canary 180M Flash | transcribe.cpp | 208MB | ~0.7 GB | en, de, es, fr | CC-BY-4.0 |
+| Cohere Transcribe 2 Nano | transcribe.cpp | 503MB | ~1.5 GB | 14 languages | Apache-2.0 |
+| Granite Speech 5.0 470M TurboCTC | transcribe.cpp | 482MB | ~1.5 GB | en | Apache-2.0 |
+| Parakeet TDT 0.6B v2 | transcribe.cpp | 696MB | ~2.0 GB | en | CC-BY-4.0 |
+| Parakeet Unified English 0.6B | transcribe.cpp | 697MB | ~2.0 GB | en | CC-BY-4.0 |
+| Parakeet TDT 0.6B v3 | transcribe.cpp | 705MB | ~2.0 GB | 25 languages | CC-BY-4.0 |
+| Parakeet Ultra | transcribe.cpp | 706MB | ~2.0 GB | 25 languages | CC-BY-4.0 |
+| Qwen3-ASR 0.6B | transcribe.cpp | 811MB | ~2.5 GB | 30 languages | Apache-2.0 |
+| Parakeet Multitalker English | transcribe.cpp | 833MB | ~2.5 GB | en | CC-BY-4.0 |
+| Canary 1B v2 | transcribe.cpp | 1.07GB | ~3.5 GB | 25 languages | CC-BY-4.0 |
+| Qwen3-ASR 1.7B | transcribe.cpp | 1.41GB | ~5.0 GB | 30 languages | Apache-2.0 |
+| Canary-Qwen 2.5B | transcribe.cpp | 1.85GB | ~5.5 GB | en | CC-BY-4.0 |
+| Cohere Transcribe 2 | transcribe.cpp | 1.55GB | ~5.5 GB | 14 languages | Apache-2.0 |
+
+</details>
 
 ---
 
-## License & Acknowledgments
+## Features at a glance
 
-DUBS is released under the **MIT License** — see [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+- **Live caption previews** — Browse all 28 animated templates with sample text right away.
+- **Mid-timeline style switching** — Mix and match caption styles inside the same edit.
+- **Review & edit before sending** — Fix typos and timing before anything touches your Resolve timeline.
+- **Safe-zone guides** — Keep captions inside **9:16**, **16:9**, and **Broadcast** frame bounds.
+- **Filler-word cleanup** — Spot dead air and filler words fast so tightening cuts is effortless.
+- **Bilingual subtitles** — Preview and edit primary and translated caption lines side by side.
 
-Built on the shoulders of:
-- [`tmoroney/auto-subs`](https://github.com/tmoroney/auto-subs) — Original upstream AutoSubs application (MIT)
-- [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) — Pure-Rust SIMD ASR engine and `tinylid` language detection (Apache-2.0)
-- [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) — Unified GGUF transcription engine with Vulkan / CUDA / CPU backends (MIT)
-- [`snakers4/silero-vad`](https://github.com/snakers4/silero-vad) — Voice Activity Detection (MIT)
+---
+
+## Licenses & Credits
+
+DUBS is MIT-licensed. See [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+
+Forked from [`tmoroney/auto-subs`](https://github.com/tmoroney/auto-subs) and powered by [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr), [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp), and [`snakers4/silero-vad`](https://github.com/snakers4/silero-vad).

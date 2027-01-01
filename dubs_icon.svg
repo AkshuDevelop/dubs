@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="DUBS App Icon">
+  <title>DUBS App Icon</title>
+  <!-- Matte obsidian squircle with hairline slate border (clean on dark & light docks) -->
+  <rect x="64" y="64" width="896" height="896" rx="200" ry="200" fill="#121316"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" ry="200" fill="none" stroke="#2B2E36" stroke-width="10"/>
+
+  <!-- Single unified geometric 'D' frame (even-odd counter cutout, zero seams) -->
+  <path fill="#F4F4F1" fill-rule="evenodd" d="
+    M 332 252
+    H 516
+    C 684 252 776 356 776 512
+    C 776 668 684 772 516 772
+    H 332
+    C 288 772 260 744 260 700
+    V 324
+    C 260 280 288 252 332 252
+    Z
+    M 378 358
+    V 666
+    H 506
+    C 612 666 668 606 668 512
+    C 668 418 612 358 506 358
+    Z
+  "/>
+
+  <!-- Two staggered subtitle caption pills inside the D counter -->
+  <!-- Upper spoken line -->
+  <rect x="424" y="424" width="144" height="68" rx="34" ry="34" fill="#F4F4F1"/>
+  <!-- Lower active spoken word highlight (signal vermilion) -->
+  <rect x="424" y="532" width="196" height="68" rx="34" ry="34" fill="#FF4F2B"/>
+</svg>

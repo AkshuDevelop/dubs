@@ -5,6 +5,7 @@ import { useLiveReformat } from "@/hooks/use-live-reformat";
 import { PaneHeader } from "@/components/shared/pane-header";
 import { MemoryPill } from "@/components/shared/memory-pill";
 import { PresetPreviewGrid } from "@/components/shared/preset-preview-grid";
+import { DEFAULT_PRESET_ID } from "@/presets/built-in-presets";
 import { classifyAspectRatio, formatAspectPill } from "@/lib/project-aspect";
 import { FormatSection, useFormatPreview } from "@/components/panes/setup/format-section";
 import { useModels } from "@/contexts/ModelsContext";
@@ -42,7 +43,7 @@ import { TranscriptionSection } from "@/components/panes/setup/transcription-sec
 export function SetupPane() {
   const { t } = useTranslation();
   const formatPreview = useFormatPreview();
-  const { processingSteps, isProcessing } = useTranscriptionRun();
+  const { processingSteps, isProcessing, timelineInfo } = useTranscriptionRun();
   const { canUndo, undo } = useLiveReformat();
   const rightViewForBatch = useWorkspaceStore((s) => s.rightView);
   const hasBatchResults = useBatchStore((s) => s.items.some((item) => item.status === "done"));
@@ -52,6 +53,13 @@ export function SetupPane() {
   const showDocument = useWorkspaceStore((s) => s.showDocument);
   const { modelsState } = useModels();
   const model = useSettingsStore((s) => s.model);
+  const captionStyle = useSettingsStore((s) => s.captionStyle);
+  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const previewWidth = (timelineInfo as { width?: number } | undefined)?.width ?? 1920;
+  const previewHeight = (timelineInfo as { height?: number } | undefined)?.height ?? 1080;
+  const previewAspectKind = classifyAspectRatio(previewWidth, previewHeight);
+  const selectedPresetId =
+    captionStyle.source === "autosubs" ? captionStyle.presetId : DEFAULT_PRESET_ID;
   const rightView = useWorkspaceStore((s) => s.rightView);
   const collapseRow = useWorkspaceStore((s) => s.collapseRow);
   const leftTab = useWorkspaceStore((s) => s.leftTab);
@@ -231,7 +239,13 @@ export function SetupPane() {
           <>
             <AspectRatioBadge />
             <FormatSection {...formatPreview} />
-            <PresetPreviewGrid />
+            <PresetPreviewGrid
+              selectedPresetId={selectedPresetId}
+              aspectKind={previewAspectKind}
+              onSelectPreset={(preset) =>
+                updateSetting("captionStyle", { source: "autosubs", presetId: preset.id })
+              }
+            />
             <TranscriptionSection />
           </>
         )}

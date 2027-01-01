@@ -18,6 +18,13 @@ import {
   SafeZoneOverlay,
   type SafeZonePreset,
 } from "@/components/panes/output/safe-zone-overlay";
+import {
+  PRESET_SAMPLE_TEXT,
+  PresetLivePreview,
+  PresetPreviewStyles,
+} from "@/components/shared/preset-preview-grid";
+import { classifyAspectRatio } from "@/lib/project-aspect";
+import { DEFAULT_PRESET_ID, getBuiltInPreset } from "@/presets/built-in-presets";
 import { FusionPresetEditor } from "@/components/panes/output/fusion-preset-editor";
 import { useCaptionPresets } from "@/components/panes/output/use-caption-presets";
 import { useResolveTemplates } from "@/components/panes/output/use-resolve-templates";
@@ -355,9 +362,42 @@ export function OutputPane({
     />
   );
 
+  const activePreset =
+    (captionStyle.source === "autosubs"
+      ? presets.getPreset(captionStyle.presetId) ?? getBuiltInPreset(captionStyle.presetId)
+      : undefined) ??
+    getBuiltInPreset(DEFAULT_PRESET_ID) ??
+    presets.presets[0];
+
+  const previewWidth = (timelineInfo as { width?: number } | undefined)?.width ?? 1920;
+  const previewHeight = (timelineInfo as { height?: number } | undefined)?.height ?? 1080;
+  const previewAspectKind = classifyAspectRatio(previewWidth, previewHeight);
+
   return (
     <>
+      <PresetPreviewStyles />
       <div data-region="output-content" className="relative flex min-h-0 flex-1 flex-col">
+        {!hasSubtitles && activePreset && (
+          <div
+            data-region="caption-preview-stage"
+            className="mx-3.5 mt-3 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-zinc-950 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-zinc-900/80 px-3 py-1.5">
+              <span className="truncate text-[11px] font-medium text-zinc-200">
+                {activePreset.name}
+              </span>
+              <span className="shrink-0 text-[10px] text-zinc-400">
+                Sample preview
+              </span>
+            </div>
+            <PresetLivePreview
+              preset={activePreset}
+              text={PRESET_SAMPLE_TEXT}
+              aspectKind={previewAspectKind}
+              size="stage"
+            />
+          </div>
+        )}
         {children}
         <SafeZoneOverlay preset={safeZone} />
         {expanded && !sheetTarget && sheet}

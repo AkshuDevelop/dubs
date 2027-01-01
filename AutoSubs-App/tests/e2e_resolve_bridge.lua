@@ -910,7 +910,7 @@ enqueue({ func = "Ping" }, function(r)
 end)
 
 enqueue({ func = "GetVersion" }, function(r)
-    check(r.version == "1.0.2", "GetVersion reports 1.0.2", tostring(r.version))
+    check(r.version == "1.1.0", "GetVersion reports 1.1.0", tostring(r.version))
     check(type(r.captionTemplateVersion) == "string" and r.captionTemplateVersion ~= "",
         "GetVersion reports captionTemplateVersion")
 end)
@@ -1399,9 +1399,9 @@ do
         check(max_err == 0, "snap_cue zero 10-min drift @" .. tostring(fps), "max_err=" .. max_err)
     end
 
-    -- Verify version.lua bumped to 1.0.2.
+    -- Verify version.lua bumped to 1.1.0.
     local ver = assert(load(MODULE_SOURCES.version, "=version"))()
-    check(ver == "1.0.2", "version.lua is 1.0.2", tostring(ver))
+    check(ver == "1.1.0", "version.lua is 1.1.0", tostring(ver))
 end
 
 -- ---------------------------------------------------------------------------

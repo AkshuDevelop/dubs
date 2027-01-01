@@ -910,7 +910,7 @@ enqueue({ func = "Ping" }, function(r)
 end)
 
 enqueue({ func = "GetVersion" }, function(r)
-    check(r.version == "1.0.1", "GetVersion reports 1.0.1", tostring(r.version))
+    check(r.version == "1.0.2", "GetVersion reports 1.0.2", tostring(r.version))
     check(type(r.captionTemplateVersion) == "string" and r.captionTemplateVersion ~= "",
         "GetVersion reports captionTemplateVersion")
 end)
@@ -1353,6 +1353,55 @@ do
     local next_sub, swap_sub = ff.maybe_override({ Font = "Futura", Style = "Bold" }, "en")
     check(next_sub.Font == "Segoe UI" and swap_sub and swap_sub.script == "font_substitute",
         "font_fallback substitutes missing Futura with Segoe UI", tostring(next_sub and next_sub.Font))
+end
+
+-- ---------------------------------------------------------------------------
+-- Suite 6: v1.0.2 aspect-ratio, safe bounds & 10-minute frame-drift checks
+-- ---------------------------------------------------------------------------
+section("6. v1.0.2 aspect-ratio, safe bounds & frame-drift")
+do
+    -- Safe-width bounds & long-word wrapping in caption_style.lua.
+    local cs = assert(load(MODULE_SOURCES.caption_style, "=caption_style"))()
+    check(cs.max_layout_width("vertical_9_16") == 0.80, "vertical_9_16 max width is 0.80")
+    check(cs.max_layout_width("square_1_1") == 0.80, "square_1_1 max width is 0.80")
+    check(cs.max_layout_width("portrait_4_5") == 0.80, "portrait_4_5 max width is 0.80")
+    check(cs.max_layout_width("landscape_16_9") == 0.84, "landscape_16_9 max width is 0.84")
+
+    local clamped_v = cs.clamp_safe_bounds({ LayoutWidth = 0.95, HAnchor = 0.95 }, "vertical_9_16")
+    check(clamped_v.LayoutWidth == 0.80, "vertical LayoutWidth clamped to 0.80")
+    check(clamped_v.HAnchor == 0.80, "vertical HAnchor clamped to 0.80")
+    check(clamped_v.WordWrap == 1, "vertical WordWrap forced to 1")
+
+    local clamped_l = cs.clamp_safe_bounds({ LayoutWidth = 0.98, HAnchor = -0.95 }, "landscape_16_9")
+    check(clamped_l.LayoutWidth == 0.84, "landscape LayoutWidth clamped to 0.84")
+    check(clamped_l.HAnchor == -0.84, "landscape negative HAnchor clamped to -0.84")
+    check(clamped_l.WordWrap == 1, "landscape WordWrap forced to 1")
+
+    local wrapped = cs.wrap_long_words("supercalifragilisticexpialidocious ok", 12)
+    check(wrapped:find("\n", 1, true) ~= nil, "wrap_long_words breaks overly long word")
+    check(wrapped:find("ok", 1, true) ~= nil, "wrap_long_words preserves short words")
+
+    -- 10-minute (600s) zero-drift frame-boundary snapping across all 6 rates.
+    local tc = assert(load(MODULE_SOURCES.timecode, "=timecode"))()
+    for _, fps in ipairs({ 23.976, 24, 25, 29.97, 30, 60 }) do
+        local start_tc = "00:00:00:00"
+        local max_err = 0
+        local bad_order = 0
+        for i = 0, 200 do
+            local t0 = i * 3.0
+            local t1 = t0 + 2.5
+            local f0, f1 = tc.snap_cue(t0, t1, fps, start_tc)
+            if f1 <= f0 then bad_order = bad_order + 1 end
+            local err = math.abs(f0 - math.floor(t0 * fps + 0.5))
+            if err > max_err then max_err = err end
+        end
+        check(bad_order == 0, "snap_cue monotonic @" .. tostring(fps), "bad=" .. bad_order)
+        check(max_err == 0, "snap_cue zero 10-min drift @" .. tostring(fps), "max_err=" .. max_err)
+    end
+
+    -- Verify version.lua bumped to 1.0.2.
+    local ver = assert(load(MODULE_SOURCES.version, "=version"))()
+    check(ver == "1.0.2", "version.lua is 1.0.2", tostring(ver))
 end
 
 -- ---------------------------------------------------------------------------

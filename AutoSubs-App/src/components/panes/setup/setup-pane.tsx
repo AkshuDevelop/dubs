@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useLiveReformat } from "@/hooks/use-live-reformat";
 import { PaneHeader } from "@/components/shared/pane-header";
 import { MemoryPill } from "@/components/shared/memory-pill";
+import { PresetPreviewGrid } from "@/components/shared/preset-preview-grid";
+import { classifyAspectRatio, formatAspectPill } from "@/lib/project-aspect";
 import { FormatSection, useFormatPreview } from "@/components/panes/setup/format-section";
 import { useModels } from "@/contexts/ModelsContext";
 import { useTranscriptionRun } from "@/contexts/TranscriptionRunContext";
@@ -227,11 +229,32 @@ export function SetupPane() {
           </>
         ) : (
           <>
+            <AspectRatioBadge />
             <FormatSection {...formatPreview} />
+            <PresetPreviewGrid />
             <TranscriptionSection />
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Shows the active project aspect ratio, resolution, and fps pill. */
+function AspectRatioBadge() {
+  const { timelineInfo } = useTranscriptionRun();
+  const width = (timelineInfo as { width?: number })?.width ?? 1920;
+  const height = (timelineInfo as { height?: number })?.height ?? 1080;
+  const fps = (timelineInfo as { fps?: number })?.fps;
+  const kind = classifyAspectRatio(width, height);
+  const label = formatAspectPill({ width, height, fps });
+  return (
+    <div
+      data-region="aspect-ratio-pill"
+      data-aspect={kind}
+      className="flex min-h-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 px-3 text-[11px] font-medium text-muted-foreground"
+    >
+      {label}
     </div>
   );
 }

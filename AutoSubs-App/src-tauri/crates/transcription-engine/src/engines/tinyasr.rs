@@ -223,6 +223,9 @@ pub fn transcribe_tinyasr_from_bytes(
     }
     tx.finish();
 
+    let min_time = (time_base_sec + offset_sec).max(0.0);
+    let max_time = (min_time + samples_f32.len() as f64 / tinyasr::SAMPLE_RATE as f64).max(min_time);
+    let mut prev_seg_end = min_time;
     let mut segments = Vec::new();
     for piece in tx {
         if crate::engines::SHOULD_CANCEL.load(Ordering::Relaxed)
@@ -238,6 +241,7 @@ pub fn transcribe_tinyasr_from_bytes(
             continue;
         }
         let mut words: Vec<WordTimestamp> = Vec::with_capacity(piece.len());
+        let mut prev_word_end = prev_seg_end;
         for w in &piece {
             let trimmed = w.text.trim();
             if trimmed.is_empty() {
@@ -250,15 +254,21 @@ pub fn transcribe_tinyasr_from_bytes(
             } else {
                 trimmed.to_string()
             };
+            let raw_start = time_base_sec + offset_sec + w.start as f64;
+            let raw_end = time_base_sec + offset_sec + w.end as f64;
+            let start = raw_start.clamp(prev_word_end, max_time);
+            let end = raw_end.clamp(start, max_time);
+            prev_word_end = end;
             words.push(WordTimestamp {
                 text,
-                start: time_base_sec + offset_sec + w.start as f64,
-                end: time_base_sec + offset_sec + w.end as f64,
+                start,
+                end,
                 probability: None,
             });
         }
-        let start = words.first().map(|w| w.start).unwrap_or(time_base_sec + offset_sec);
-        let end = words.last().map(|w| w.end).unwrap_or(start);
+        let start = words.first().map(|w| w.start).unwrap_or(prev_seg_end).clamp(prev_seg_end, max_time);
+        let end = words.last().map(|w| w.end).unwrap_or(start).clamp(start, max_time);
+        prev_seg_end = end;
         segments.push(Segment {
             start,
             end,

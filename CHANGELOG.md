@@ -5,6 +5,18 @@ All notable changes to DUBS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2027-01-01
+
+UX, timing, aspect-ratio, and caption-review release fixing five critical root causes across the React UI, Rust transcription engine, and DaVinci Resolve Lua bridge.
+
+### Fixed
+
+- **Memory Pill UX (`memory-pill.tsx`, `memory-pill-format.ts`)**: Replaced ambiguous display with `RAM: <N> MB` (or GB) plus a status badge (`Idle` or short model name), visibility-aware `2500 ms` polling, and a click-to-open popover showing RSS, loaded model status, idle auto-free timeout, and an explicit `"Free RAM / VRAM"` action.
+- **Aspect-ratio detection & safe caption bounds (`autosubs_core.lua`, `caption_style.lua`, `project-aspect.ts`, `cps-utils.ts`)**: Added `classify_aspect_ratio` / `read_timeline_geometry()` (handling 9:16, 1:1, 4:5, and 16:9), enforced `max_layout_width` / `clamp_safe_bounds` / `WordWrap=1` and long-word wrapping in Lua, and added matching frontend safe margins and `wrapToSafeMargin`.
+- **Zero-drift timing & frame-boundary snapping (`tinyasr.rs`, `transcribe_cpp.rs`, `formatting.rs`, `timecode.lua`)**: Anchored and monotonically clamped word/segment timestamps with zero overlap, added a `0.45s` readability floor in `schedule_cues`, preserved real word timestamps on cue splits, and added `snap_frame` / `snap_cue` in Lua for zero-drift snapping across 23.976/24/25/29.97/30/60 fps.
+- **Upfront animated caption templates (`preset-preview-grid.tsx`, `setup-pane.tsx`)**: Mounted a category-filtered grid rendering all 28 built-in presets upfront with GPU-composited CSS animations matching preset motion/highlight settings and `prefers-reduced-motion: reduce` support.
+- **Mandatory Review & Edit gate before Resolve (`TranscriptionRunContext.tsx`, `subtitles-pane.tsx`)**: Disabled automatic timeline send (`AUTO_SEND_TO_TIMELINE = false`) and added a prominent `Send to DaVinci Resolve Timeline` action (plus `Update Existing Clips` after sending).
+
 ## [1.0.1] - 2027-01-01
 
 Hardening and bug-fix release adding a 9-layer end-to-end verification suite, fixing embedded frontend loading on Linux release builds, polishing TinyASR transcription output, and updating model presentation and theming.

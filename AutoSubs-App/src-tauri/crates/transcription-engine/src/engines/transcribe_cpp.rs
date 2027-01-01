@@ -217,6 +217,7 @@ pub async fn transcribe_cpp(
     let total = speech_segments.len().max(1);
     let mut all_segments = Vec::new();
     let mut detected_lang: Option<String> = language_hint;
+    let mut prev_seg_end = offset_sec.max(0.0);
 
     for (idx, seg) in speech_segments.into_iter().enumerate() {
         if crate::engines::SHOULD_CANCEL.load(Ordering::Relaxed)
@@ -245,9 +246,12 @@ pub async fn transcribe_cpp(
             continue;
         }
 
-        let base = seg.start + offset_sec;
+        let clip_dur = pcm.len() as f64 / 16_000.0;
+        let base = (seg.start + offset_sec).max(0.0).max(prev_seg_end);
+        let seg_max = ((seg.end + offset_sec).max(seg.start + offset_sec + clip_dur)).max(base);
         let words = if caps.has_native_timestamps && !transcript.words.is_empty() {
             let mut mapped: Vec<WordTimestamp> = Vec::with_capacity(transcript.words.len());
+            let mut prev_word_end = base;
             for w in &transcript.words {
                 let trimmed = w.text.trim();
                 if trimmed.is_empty() {
@@ -266,8 +270,9 @@ pub async fn transcribe_cpp(
                 } else {
                     trimmed.to_string()
                 };
-                let start = base + (w.t0_ms.max(0) as f64 / 1000.0);
-                let end = (base + (w.t1_ms.max(0) as f64 / 1000.0)).max(start);
+                let start = (base + (w.t0_ms.max(0) as f64 / 1000.0)).clamp(prev_word_end, seg_max);
+                let end = (base + (w.t1_ms.max(0) as f64 / 1000.0)).clamp(start, seg_max);
+                prev_word_end = end;
                 mapped.push(WordTimestamp {
                     text,
                     start,
@@ -296,9 +301,21 @@ pub async fn transcribe_cpp(
             seg.speaker_id.clone()
         };
 
+        let out_start = words
+            .as_ref()
+            .and_then(|ws| ws.first().map(|w| w.start))
+            .unwrap_or(base)
+            .clamp(prev_seg_end, seg_max);
+        let out_end = words
+            .as_ref()
+            .and_then(|ws| ws.last().map(|w| w.end))
+            .unwrap_or((seg.end + offset_sec).clamp(out_start, seg_max))
+            .clamp(out_start, seg_max);
+        prev_seg_end = out_end;
+
         let out_seg = Segment {
-            start: base,
-            end: seg.end + offset_sec,
+            start: out_start,
+            end: out_end,
             text,
             words,
             speaker_id,

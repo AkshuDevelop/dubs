@@ -610,6 +610,30 @@ export function SubtitlesPane({
           isResolveConnected={isIntegrationConnected}
         />
 
+        {hasSubtitles && !outputActive && (
+          <div
+            data-region="review-gate-actions"
+            className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-3.5 py-2"
+          >
+            <PillButton
+              variant="ink"
+              disabled={isAddingToTimeline || !currentSubtitleDocumentFilename}
+              onClick={() => void handleAddToTimeline("1", "")}
+            >
+              {isAddingToTimeline ? "Sending..." : "Send to DaVinci Resolve Timeline"}
+            </PillButton>
+            {justSent && (
+              <PillButton
+                variant="outline"
+                disabled={isAddingToTimeline || !currentSubtitleDocumentFilename}
+                onClick={() => void handleAddToTimeline("1", "")}
+              >
+                Update Existing Clips
+              </PillButton>
+            )}
+          </div>
+        )}
+
         {hasSubtitles && (
           <SearchSection
             headerClassName={headerClassName}

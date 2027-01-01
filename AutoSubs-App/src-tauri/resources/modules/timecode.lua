@@ -105,4 +105,31 @@ function M.timecode_from_frame_auto(frame, fps, drop_setting)
     return M.timecode_from_frame(frame, fps, drop)
 end
 
+-- Snap a time in seconds to the nearest exact timeline frame offset relative
+-- to `start_tc` (optional "HH:MM:SS:FF" / "HH:MM:SS;FF"). Computing directly
+-- from absolute seconds avoids cumulative rounding drift across long timelines.
+function M.snap_frame(seconds, fps, start_tc)
+    local rate = tonumber(fps) or 0
+    if rate <= 0 then
+        error("invalid frame rate: " .. tostring(fps))
+    end
+    local sec = tonumber(seconds) or 0
+    local start_frame = 0
+    if start_tc ~= nil and start_tc ~= "" then
+        start_frame = M.frame_from_timecode(start_tc, rate)
+    end
+    return start_frame + round(sec * rate)
+end
+
+-- Snap a cue's start and end seconds to exact timeline frame boundaries,
+-- guaranteeing endFrame >= startFrame + 1.
+function M.snap_cue(start_sec, end_sec, fps, start_tc)
+    local start_frame = M.snap_frame(start_sec, fps, start_tc)
+    local end_frame = M.snap_frame(end_sec, fps, start_tc)
+    if end_frame <= start_frame then
+        end_frame = start_frame + 1
+    end
+    return start_frame, end_frame
+end
+
 return M

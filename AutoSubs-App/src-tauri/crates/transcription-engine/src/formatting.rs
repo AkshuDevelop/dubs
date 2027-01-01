@@ -1543,19 +1543,26 @@ fn segment_from_lines(lines: &[&[Tok]], cfg: &PostProcessConfig) -> Segment {
     }
 }
 
+/// Minimum visual readability duration (seconds) when the gap to the next
+/// cue allows, so brief cues remain legible without overlapping.
+const MIN_READABILITY_FLOOR_SEC: f64 = 0.45;
+
 /// Decide how long each cue stays on screen. A cue is held for at least the
-/// minimum duration and long enough to read at the reading speed, but never
-/// past the maximum duration (unless its own speech is longer), the media end,
-/// or the next cue less the minimum gap. A gap shorter than half a second is
-/// closed down to the minimum gap. Holding a cue only uses the silence after
-/// it, so speech that is simply too fast still reads too fast.
+/// minimum duration (floored at 0.45s for readability when space allows) and
+/// long enough to read at the reading speed, but never past the maximum
+/// duration (unless its own speech is longer), the media end, or the next cue
+/// less the minimum gap. A gap shorter than half a second is closed down to
+/// the minimum gap. Holding a cue only uses the silence after it, so speech
+/// that is simply too fast still reads too fast.
 fn schedule_cues(cues: &mut [Segment], cfg: &PostProcessConfig, media_end: f64) {
-    let min_duration = cfg.min_sub_dur.max(0.0);
+    let min_duration = cfg.min_sub_dur.max(MIN_READABILITY_FLOOR_SEC);
     let gap = cfg.min_gap_sec.max(0.0);
+    let mut prev_end = 0.0;
     for index in 0..cues.len() {
-        let start = cues[index].start;
-        let natural_end = cues[index].end;
-        let next_start = cues.get(index + 1).map_or(media_end, |cue| cue.start.min(media_end));
+        let start = cues[index].start.max(0.0).max(prev_end).min(media_end);
+        cues[index].start = round3(start);
+        let natural_end = cues[index].end.max(start).min(media_end);
+        let next_start = cues.get(index + 1).map_or(media_end, |cue| cue.start.max(start).min(media_end));
         // Keep the gap when there's room; a cue squeezed below it touches the next.
         // The last cue has no next cue to keep a gap from, so it may run to the media end.
         let limit = if index + 1 < cues.len() && next_start - gap > start { next_start - gap } else { next_start };
@@ -1573,6 +1580,7 @@ fn schedule_cues(cues: &mut [Segment], cfg: &PostProcessConfig, media_end: f64) 
             desired_end = desired_end.min((start + cfg.max_sub_dur).max(natural_end));
         }
         cues[index].end = round3(desired_end.min(limit).max(start));
+        prev_end = cues[index].end;
 
         let cue_end = cues[index].end;
         if let Some(words) = cues[index].words.as_mut() {

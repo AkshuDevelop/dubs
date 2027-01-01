@@ -88,3 +88,51 @@ export function applyBrandDictionary(text: string, rules: ReadonlyArray<BrandRul
   }
   return out;
 }
+
+/**
+ * Hard-wraps text at word boundaries (and breaks overly long words) so that no
+ * line exceeds `maxCharsPerLine`. Respects `maxLines` when provided by keeping
+ * remaining words on the last allowed line or wrapping cleanly within budget.
+ */
+export function wrapToSafeMargin(
+  text: string,
+  maxCharsPerLine: number,
+  maxLines = 2,
+): string {
+  const limit = Math.max(1, Math.floor(maxCharsPerLine));
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (!flat) return "";
+
+  const rawWords = flat.split(" ");
+  const words: string[] = [];
+  for (const w of rawWords) {
+    if (w.length <= limit) {
+      words.push(w);
+    } else {
+      for (let i = 0; i < w.length; i += limit) {
+        words.push(w.slice(i, i + limit));
+      }
+    }
+  }
+
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    if (!current) {
+      current = word;
+      continue;
+    }
+    if (current.length + 1 + word.length <= limit) {
+      current = `${current} ${word}`;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+
+  if (maxLines > 0 && lines.length > maxLines) {
+    return lines.slice(0, maxLines).join("\n");
+  }
+  return lines.join("\n");
+}

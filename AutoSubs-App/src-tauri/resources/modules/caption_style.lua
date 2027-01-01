@@ -180,6 +180,59 @@ function caption_style.apply_speaker_to_textplus(tool, speaker)
     return true
 end
 
+--- Hard safe layout width bounds per project type so captions never clip.
+function caption_style.max_layout_width(projectType)
+    if projectType == "vertical_9_16" or projectType == "square_1_1" or projectType == "portrait_4_5" then
+        return 0.80
+    end
+    return 0.84
+end
+
+--- Clamp LayoutWidth / HAnchor and force WordWrap inside a settings table.
+function caption_style.clamp_safe_bounds(settings, projectType)
+    local maxW = caption_style.max_layout_width(projectType)
+    local out = {}
+    if type(settings) == "table" then
+        for k, v in pairs(settings) do out[k] = v end
+    end
+    if type(out.LayoutWidth) == "number" then
+        if out.LayoutWidth > maxW then out.LayoutWidth = maxW end
+    else
+        out.LayoutWidth = maxW
+    end
+    if type(out.HAnchor) == "number" and math.abs(out.HAnchor) > maxW then
+        out.HAnchor = out.HAnchor < 0 and -maxW or maxW
+    end
+    out.WordWrap = 1
+    return out
+end
+
+--- Wrap any single word longer than maxChars so captions never overflow edges.
+function caption_style.wrap_long_words(text, maxChars)
+    if type(text) ~= "string" then return text end
+    local limit = tonumber(maxChars) or 20
+    if limit < 4 then limit = 4 end
+    local lines = {}
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        local words = {}
+        for word in line:gmatch("%S+") do
+            if utf8len(word) > limit then
+                local chunks = {}
+                local pos = 1
+                while pos <= #word do
+                    chunks[#chunks + 1] = word:sub(pos, pos + limit - 1)
+                    pos = pos + limit
+                end
+                words[#words + 1] = table.concat(chunks, "\n")
+            else
+                words[#words + 1] = word
+            end
+        end
+        lines[#lines + 1] = table.concat(words, " ")
+    end
+    return table.concat(lines, "\n")
+end
+
 --[[
     Put text and styling into a caption comp, whichever kind it is.
 
@@ -191,20 +244,31 @@ end
       start    - the segment's start in seconds, which word times are relative to
       settings - macro input values (autosubs only)
       speaker  - speaker whose colour to overlay (optional)
+      projectType - optional aspect-ratio class for safe frame bounds
 
     Returns the tool that carries this caption's style, which is what callers
     tag so later batch operations can find it again.
 ]]
 function caption_style.apply(comp, opts)
     local kind = caption_style.kind_of(comp, opts.templateName)
+    local maxW = caption_style.max_layout_width(opts.projectType)
+    local text = opts.text
+    if text ~= nil and opts.projectType ~= nil then
+        local maxChars = (maxW <= 0.80) and 18 or 28
+        text = caption_style.wrap_long_words(text, maxChars)
+    end
 
     if kind == "textplus" then
         local tool = comp:FindTool("Template") or comp:FindToolByID("TextPlus")
         if not tool then
             error("Caption clip has no Text+ tool")
         end
-        if opts.text ~= nil then
-            tool:SetInput("StyledText", opts.text)
+        if text ~= nil then
+            tool:SetInput("StyledText", text)
+        end
+        if opts.projectType ~= nil then
+            tool:SetInput("LayoutWidth", maxW)
+            tool:SetInput("WordWrap", 1)
         end
         caption_style.apply_speaker_to_textplus(tool, opts.speaker)
         return tool, kind
@@ -213,7 +277,7 @@ function caption_style.apply(comp, opts)
     local tool = comp:FindTool(AUTOSUBS_TOOL)
     local template = comp:FindTool("Template") or comp:FindToolByID("TextPlus")
 
-    if opts.text ~= nil then
+    if text ~= nil then
         if not template then
             error("AutoSubs caption is missing its text tool")
         end
@@ -224,20 +288,23 @@ function caption_style.apply(comp, opts)
             "WordTiming",
             caption_style.word_timing(opts.words, frameRate, opts.start or 0)
         )
-        template:SetInput("Text", opts.text)
+        template:SetInput("Text", text)
 
         -- Sync CharacterLevelStyling1.Text so the Follower1 -> CLS binding
         -- chain re-evaluates on playback. The macro's own callback does this
         -- too, but Fusion sometimes skips it.
         local cls = comp:FindTool("CharacterLevelStyling1")
         if cls then
-            pcall(cls.SetInput, cls, "Text", opts.text)
+            pcall(cls.SetInput, cls, "Text", text)
         end
     end
 
     local settings = opts.settings
     if opts.speaker then
         settings = caption_style.with_speaker(settings, opts.speaker)
+    end
+    if opts.projectType ~= nil then
+        settings = caption_style.clamp_safe_bounds(settings, opts.projectType)
     end
     caption_style.write(comp, tool, settings)
 

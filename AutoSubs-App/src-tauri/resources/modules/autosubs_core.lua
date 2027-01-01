@@ -432,6 +432,44 @@ end
 -- Find the template item with the specified name using media pool traversal
 get_template_item = find_template_item
 
+local function classify_aspect_ratio(width, height)
+    if not width or not height or width <= 0 or height <= 0 then
+        return "16:9", "landscape_16_9"
+    end
+    local ratio = width / height
+    if math.abs(ratio - 0.8) < 0.03 then
+        return "4:5", "portrait_4_5"
+    elseif height > width then
+        return "9:16", "vertical_9_16"
+    elseif width == height then
+        return "1:1", "square_1_1"
+    else
+        return "16:9", "landscape_16_9"
+    end
+end
+
+local function read_timeline_geometry()
+    local info = {}
+    pcall(function()
+        local timeline = project and project:GetCurrentTimeline() or nil
+        if not timeline then return end
+        local width = tonumber(call_api(timeline, "GetSetting", "timelineResolutionWidth"))
+        local height = tonumber(call_api(timeline, "GetSetting", "timelineResolutionHeight"))
+        local fps = tonumber(call_api(timeline, "GetSetting", "timelineFrameRate"))
+        local startTimecode = call_api(timeline, "GetStartTimecode")
+        local aspectRatio, projectType = classify_aspect_ratio(width, height)
+        info = {
+            width = width,
+            height = height,
+            aspectRatio = aspectRatio,
+            projectType = projectType,
+            fps = fps,
+            startTimecode = startTimecode,
+        }
+    end)
+    return info
+end
+
 function GetTimelineInfo()
     -- Get project and media pool (resets template-import flag on project switch)
     refresh_project()
@@ -441,10 +479,17 @@ function GetTimelineInfo()
     local success, err = pcall(function()
         local timeline = project:GetCurrentTimeline()
         local frameRate = tonumber(timeline:GetSetting("timelineFrameRate"))
+        local geom = read_timeline_geometry()
         timelineInfo = {
             name = timeline:GetName(),
             timelineId = timeline:GetUniqueId(),
             timelineStart = (frameRate and frameRate > 0) and (timeline:GetStartFrame() / frameRate) or 0,
+            width = geom.width,
+            height = geom.height,
+            aspectRatio = geom.aspectRatio,
+            projectType = geom.projectType,
+            fps = geom.fps,
+            startTimecode = geom.startTimecode,
             projectName = project:GetName(),
             -- Two projects can share a name, so anything caching per project
             -- needs the id. Older Resolve builds have no GetUniqueId on
@@ -2948,7 +2993,19 @@ local handlers = {
         return { message = "Job completed", result = AddSubtitles(req) }
     end,
 
-    Ping = function() return { message = "Pong" } end,
+    Ping = function()
+        refresh_project()
+        local geom = read_timeline_geometry()
+        return {
+            message = "Pong",
+            width = geom.width,
+            height = geom.height,
+            aspectRatio = geom.aspectRatio,
+            projectType = geom.projectType,
+            fps = geom.fps,
+            startTimecode = geom.startTimecode,
+        }
+    end,
 
     ReloadServer = function()
         return { message = "Reloading server" }, { quit = true, reload = true }

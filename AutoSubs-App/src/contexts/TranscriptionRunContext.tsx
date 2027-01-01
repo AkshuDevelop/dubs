@@ -24,6 +24,12 @@ import { useBatchStore, type BatchItem } from "@/stores/batch-store";
 import { inspectWhisperModel } from "@/components/dialogs/import-model-dialog";
 import { tryClaimRun } from "@/lib/run-lock";
 
+/**
+ * Mandatory Review & Edit gate: completing transcription must always land on
+ * the editable Review & Timing screen and never auto-call AddSubtitles on Resolve.
+ */
+export const AUTO_SEND_TO_TIMELINE = false;
+
 // The layout options as transcribe_audio names them.
 function transcribeLayoutOptions(settings: Parameters<typeof toLayoutOptions>[0]) {
   const { textDensity, ...layout } = toLayoutOptions(settings);
